@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rebuilt
+      POSTGRES_PASSWORD: rebuilt
+      POSTGRES_DB: rebuilt
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rebuilt -d rebuilt"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://rebuilt:rebuilt@db:5432/rebuilt
+      JWT_SECRET: dev-only-change-me
+      DATA_DIR: /data
+      REPO_ROOT: /app
+      DS_AI_OFF: "1"
+      DS_AI_ORDER: xai,openai,anthropic
+      DS_XAI_API_KEY: placeholder-new-account
+      DS_OPENAI_API_KEY: placeholder-new-account
+      DS_ANTHROPIC_API_KEY: placeholder-new-account
+    volumes:
+      - data:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  data:

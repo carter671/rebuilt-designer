@@ -1,0 +1,11 @@
+{
+  "_note": "SAMPLE contractor brand for demos only. Fake company, fake contact info.",
+  "name": "Joel's Honduran Renovations",
+  "sample_label": "Sample contractor brand",
+  "logo": "assets/joels-logo-trimmed.jpg",
+  "phone": "(614) 555-0142 (sample)",
+  "email": "estimates@example.com (sample)",
+  "address": "100 Sample Way, Columbus, OH 43215 (sample)",
+  "license": "License # SAMPLE",
+  "colors": {"navy": "#0A2C5A", "sky": "#5AABE2", "terracotta": "#CD5B36"}
+}

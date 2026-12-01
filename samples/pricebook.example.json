@@ -1,0 +1,474 @@
+{
+ "_note": "EXAMPLE price book. Every number here is a made-up placeholder for testing the engine, not a real cost. Replace with the contractor's own prices.",
+ "as_of": "2026-11-15",
+ "max_age_days": 60,
+ "labor_rate": 65,
+ "markup": {
+  "default": 0.3,
+  "General": 0.2,
+  "Structure": 0.3,
+  "Cabinets & tops": 0.25,
+  "Finishes": 0.35,
+  "Plumbing": 0.3,
+  "Electrical": 0.3,
+  "Deck": 0.35,
+  "Roofing": 0.3,
+  "Demolition": 0.3
+ },
+ "items": {
+  "DUMP10": {
+   "section": "General",
+   "unit": "ea",
+   "material": 450,
+   "labor_hr": 0,
+   "client_desc": "Dumpster and haul-away"
+  },
+  "DUMP20": {
+   "section": "General",
+   "unit": "ea",
+   "material": 550,
+   "labor_hr": 0,
+   "client_desc": "Dumpster and haul-away"
+  },
+  "PE": {
+   "section": "Structure",
+   "unit": "ea",
+   "material": 550,
+   "labor_hr": 0,
+   "client_desc": "Structural engineer letter for the beam"
+  },
+  "BEAM": {
+   "section": "Structure",
+   "unit": "lf",
+   "material": 45,
+   "labor_hr": 1.5,
+   "client_desc": "Flush beam, posts and shoring (allowance until the engineer sizes it)",
+   "allowance": true
+  },
+  "DEMOWALL": {
+   "section": "Demolition",
+   "unit": "sf",
+   "material": 0,
+   "labor_hr": 0.08,
+   "client_desc": "Remove wall"
+  },
+  "PATCH": {
+   "section": "Finishes",
+   "unit": "lf",
+   "material": 6,
+   "labor_hr": 0.6,
+   "client_desc": "Patch floor, ceiling and wall ends"
+  },
+  "DEMOKIT": {
+   "section": "Demolition",
+   "unit": "sf",
+   "material": 0,
+   "labor_hr": 0.12,
+   "client_desc": "Kitchen demolition"
+  },
+  "CABBASE": {
+   "section": "Cabinets & tops",
+   "unit": "lf",
+   "material": 260,
+   "labor_hr": 0.8,
+   "client_desc": "Base cabinets, installed"
+  },
+  "CABUP": {
+   "section": "Cabinets & tops",
+   "unit": "lf",
+   "material": 180,
+   "labor_hr": 0.6,
+   "client_desc": "Upper cabinets, installed"
+  },
+  "QUARTZ": {
+   "section": "Cabinets & tops",
+   "unit": "sf",
+   "material": 62,
+   "labor_hr": 0.2,
+   "client_desc": "Quartz countertops"
+  },
+  "SPLASH": {
+   "section": "Finishes",
+   "unit": "sf",
+   "material": 9,
+   "labor_hr": 0.35,
+   "client_desc": "Tile backsplash"
+  },
+  "FLOORLVP": {
+   "section": "Finishes",
+   "unit": "sf",
+   "material": 3.5,
+   "labor_hr": 0.05,
+   "client_desc": "LVP flooring"
+  },
+  "RECEPT": {
+   "section": "Electrical",
+   "unit": "ea",
+   "material": 35,
+   "labor_hr": 0.75,
+   "client_desc": "Countertop receptacles (GFCI)"
+  },
+  "PAINT": {
+   "section": "Finishes",
+   "unit": "sf",
+   "material": 0.35,
+   "labor_hr": 0.015,
+   "client_desc": "Paint walls and ceiling"
+  },
+  "DEMOBATH": {
+   "section": "Demolition",
+   "unit": "sf",
+   "material": 0,
+   "labor_hr": 0.25,
+   "client_desc": "Bathroom demolition"
+  },
+  "TILEFLR": {
+   "section": "Finishes",
+   "unit": "sf",
+   "material": 6,
+   "labor_hr": 0.18,
+   "client_desc": "Floor tile"
+  },
+  "TILEWALL": {
+   "section": "Finishes",
+   "unit": "sf",
+   "material": 7,
+   "labor_hr": 0.22,
+   "client_desc": "Shower wall tile"
+  },
+  "WPROOF": {
+   "section": "Finishes",
+   "unit": "sf",
+   "material": 4,
+   "labor_hr": 0.06,
+   "client_desc": "Cement board and waterproofing"
+  },
+  "VANITY": {
+   "section": "Plumbing",
+   "unit": "lf",
+   "material": 220,
+   "labor_hr": 0.8,
+   "client_desc": "Vanity with top"
+  },
+  "TOILET": {
+   "section": "Plumbing",
+   "unit": "ea",
+   "material": 320,
+   "labor_hr": 2,
+   "client_desc": "Toilet"
+  },
+  "VALVE": {
+   "section": "Plumbing",
+   "unit": "ea",
+   "material": 280,
+   "labor_hr": 4,
+   "client_desc": "Shower valve and trim"
+  },
+  "FAN": {
+   "section": "Electrical",
+   "unit": "ea",
+   "material": 180,
+   "labor_hr": 2.5,
+   "client_desc": "Exhaust fan, ducted outdoors"
+  },
+  "GFCI": {
+   "section": "Electrical",
+   "unit": "ea",
+   "material": 35,
+   "labor_hr": 0.75,
+   "client_desc": "GFCI receptacle"
+  },
+  "LEDGER": {
+   "section": "Deck",
+   "unit": "lf",
+   "material": 14,
+   "labor_hr": 0.5,
+   "client_desc": "Flashed ledger, bolted"
+  },
+  "JOIST": {
+   "section": "Deck",
+   "unit": "ea",
+   "material": 28,
+   "labor_hr": 0.4,
+   "client_desc": "Joists"
+  },
+  "RIM": {
+   "section": "Deck",
+   "unit": "lf",
+   "material": 4,
+   "labor_hr": 0.1,
+   "client_desc": "Rim joists"
+  },
+  "BEAM_DECK": {
+   "section": "Deck",
+   "unit": "lf",
+   "material": 9,
+   "labor_hr": 0.3,
+   "client_desc": "Beam, 2-ply"
+  },
+  "POST": {
+   "section": "Deck",
+   "unit": "ea",
+   "material": 45,
+   "labor_hr": 0.8,
+   "client_desc": "Posts"
+  },
+  "FOOTING": {
+   "section": "Deck",
+   "unit": "ea",
+   "material": 18,
+   "labor_hr": 1.5,
+   "client_desc": "Footings below frost"
+  },
+  "CONCRETE": {
+   "section": "Deck",
+   "unit": "bag",
+   "material": 7.5,
+   "labor_hr": 0,
+   "client_desc": "Concrete"
+  },
+  "HANGER": {
+   "section": "Deck",
+   "unit": "ea",
+   "material": 3,
+   "labor_hr": 0.05,
+   "client_desc": "Joist hangers"
+  },
+  "DECKING": {
+   "section": "Deck",
+   "unit": "sf",
+   "material": 6.5,
+   "labor_hr": 0.08,
+   "client_desc": "Decking"
+  },
+  "GUARD": {
+   "section": "Deck",
+   "unit": "lf",
+   "material": 32,
+   "labor_hr": 0.6,
+   "client_desc": "Guard with balusters"
+  },
+  "STAIR": {
+   "section": "Deck",
+   "unit": "ea",
+   "material": 260,
+   "labor_hr": 6,
+   "client_desc": "Stairs"
+  },
+  "RAIL": {
+   "section": "Deck",
+   "unit": "lf",
+   "material": 18,
+   "labor_hr": 0.4,
+   "client_desc": "Stair handrail"
+  },
+  "TEAROFF": {
+   "section": "Roofing",
+   "unit": "sq",
+   "material": 0,
+   "labor_hr": 1.2,
+   "client_desc": "Tear-off and haul"
+  },
+  "SHINGLE": {
+   "section": "Roofing",
+   "unit": "sq",
+   "material": 130,
+   "labor_hr": 1.6,
+   "client_desc": "Architectural shingles"
+  },
+  "UNDERLAY": {
+   "section": "Roofing",
+   "unit": "roll",
+   "material": 120,
+   "labor_hr": 0.5,
+   "client_desc": "Synthetic underlayment"
+  },
+  "ICE": {
+   "section": "Roofing",
+   "unit": "roll",
+   "material": 95,
+   "labor_hr": 0.5,
+   "client_desc": "Ice and water shield"
+  },
+  "DRIP": {
+   "section": "Roofing",
+   "unit": "lf",
+   "material": 1.1,
+   "labor_hr": 0.02,
+   "client_desc": "Drip edge"
+  },
+  "STARTER": {
+   "section": "Roofing",
+   "unit": "lf",
+   "material": 0.9,
+   "labor_hr": 0.01,
+   "client_desc": "Starter strip"
+  },
+  "RIDGECAP": {
+   "section": "Roofing",
+   "unit": "lf",
+   "material": 2.6,
+   "labor_hr": 0.03,
+   "client_desc": "Ridge and hip cap"
+  },
+  "RIDGEVENT": {
+   "section": "Roofing",
+   "unit": "lf",
+   "material": 4.5,
+   "labor_hr": 0.05,
+   "client_desc": "Ridge vent"
+  },
+  "CABISL": {
+   "section": "Cabinets & tops",
+   "unit": "lf",
+   "material": 260,
+   "labor_hr": 0.8,
+   "client_desc": "Island base cabinets, installed"
+  },
+  "LANDING": {
+   "section": "Deck",
+   "unit": "ea",
+   "material": 160,
+   "labor_hr": 3,
+   "client_desc": "Concrete landing pad at stair bottom",
+   "source": "EXAMPLE price book"
+  },
+  "LIGHT": {
+   "section": "Electrical",
+   "unit": "ea",
+   "material": 28,
+   "labor_hr": 1.25,
+   "client_desc": "Ceiling lights: box, wiring and install",
+   "source": "EXAMPLE estimator assumption, central Ohio 2026; verify with your electrician/plumber"
+  },
+  "LIGHTALW": {
+   "section": "Electrical",
+   "unit": "ea",
+   "material": 120,
+   "labor_hr": 0,
+   "client_desc": "Light fixture allowance (per light)",
+   "allowance": true,
+   "source": "EXAMPLE estimator assumption, central Ohio 2026; verify with your electrician/plumber"
+  },
+  "SWITCH": {
+   "section": "Electrical",
+   "unit": "ea",
+   "material": 22,
+   "labor_hr": 0.75,
+   "client_desc": "Switches with wiring",
+   "source": "EXAMPLE estimator assumption, central Ohio 2026; verify with your electrician/plumber"
+  },
+  "KCIRCUIT": {
+   "section": "Electrical",
+   "unit": "ea",
+   "material": 65,
+   "labor_hr": 2.0,
+   "client_desc": "Kitchen dedicated circuits",
+   "source": "EXAMPLE estimator assumption, central Ohio 2026; verify with your electrician/plumber"
+  },
+  "SINKHOOK": {
+   "section": "Plumbing",
+   "unit": "ea",
+   "material": 60,
+   "labor_hr": 3.0,
+   "client_desc": "Sink, faucet and disposal hookup",
+   "source": "EXAMPLE estimator assumption, central Ohio 2026; verify with your electrician/plumber"
+  },
+  "DWHOOK": {
+   "section": "Plumbing",
+   "unit": "ea",
+   "material": 45,
+   "labor_hr": 1.5,
+   "client_desc": "Dishwasher hookup",
+   "source": "EXAMPLE estimator assumption, central Ohio 2026; verify with your electrician/plumber"
+  }
+ },
+ "addons": {
+  "kitchen": [
+   {
+    "code": "OPT-UCL",
+    "desc": "Under-cabinet LED lighting",
+    "price": 1150
+   },
+   {
+    "code": "OPT-HOOD",
+    "desc": "Range hood install with exterior vent",
+    "price": 1450
+   },
+   {
+    "code": "OPT-POT",
+    "desc": "Pot filler (plumbing line to range wall)",
+    "price": 1250
+   }
+  ],
+  "bath": [
+   {
+    "code": "OPT-HEAT",
+    "desc": "Heated floor mat with thermostat",
+    "price": 1350
+   },
+   {
+    "code": "OPT-NICHE",
+    "desc": "Second shower niche",
+    "price": 425
+   },
+   {
+    "code": "OPT-GLASS",
+    "desc": "Frameless glass shower door",
+    "price": 1850
+   }
+  ],
+  "deck": [
+   {
+    "code": "OPT-LIGHT",
+    "desc": "Stair and post-cap lighting",
+    "price": 950
+   },
+   {
+    "code": "OPT-SKIRT",
+    "desc": "Lattice or board skirting",
+    "price": 1400
+   },
+   {
+    "code": "OPT-RAIL",
+    "desc": "Aluminum rail upgrade",
+    "price": 2100
+   }
+  ],
+  "roof": [
+   {
+    "code": "OPT-GUTTER",
+    "desc": "Seamless gutters and downspouts",
+    "price": 1900
+   },
+   {
+    "code": "OPT-DECK",
+    "desc": "Decking replacement, per sheet beyond 2",
+    "price": 95
+   },
+   {
+    "code": "OPT-SKY",
+    "desc": "Skylight reflash",
+    "price": 650
+   }
+  ]
+ },
+ "terms": {
+  "tax_note": "Ohio sales tax: contractor pays tax on materials for this real-property job; it is in the prices above. No separate sales tax line (Ohio Adm. Code 5703-9-14).",
+  "payment": [
+   [
+    "Deposit at signing",
+    0.3
+   ],
+   [
+    "At rough-in / framing complete",
+    0.4
+   ],
+   [
+    "At final walkthrough",
+    0.3
+   ]
+  ],
+  "warranty": "1-year workmanship warranty (sample terms)."
+ }
+}

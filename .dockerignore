@@ -1,0 +1,11 @@
+.venv
+.git
+**/node_modules
+**/__pycache__
+web/.next
+data
+sample-output
+playwright-report
+test-results
+docs/screenshots
+**/.pytest_cache

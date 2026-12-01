@@ -1,0 +1,75 @@
+{
+  "_note": "EXAMPLE project for testing. Not a real client.",
+  "project": {
+    "name": "Hall bath remodel",
+    "client": "Sample Client B",
+    "address": "456 Example Ave, Columbus, OH 43214 (example)"
+  },
+  "trade": "bath",
+  "default_unit": "in",
+  "rooms": [
+    {
+      "id": "B",
+      "name": "Bath",
+      "w": "8'-0\"",
+      "d": "7'-0\"",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "H",
+      "name": "Hall",
+      "w": "8'-0\"",
+      "d": "4'-0\"",
+      "attach": {
+        "to": "B",
+        "side": "S"
+      }
+    }
+  ],
+  "openings": [
+    {
+      "room": "B",
+      "side": "S",
+      "type": "door",
+      "offset": "58in",
+      "width": "30in",
+      "swing": "in-right"
+    },
+    {
+      "room": "B",
+      "side": "W",
+      "type": "window",
+      "offset": "36in",
+      "width": "24in",
+      "height": "36in",
+      "sill": "54in"
+    }
+  ],
+  "bath": {
+    "room": "B",
+    "fixtures": [
+      {
+        "type": "shower",
+        "corner": "NE",
+        "width": "60in",
+        "depth": "36in",
+        "alcove": true
+      },
+      {
+        "type": "vanity",
+        "side": "W",
+        "offset": "0in",
+        "width": "30in",
+        "depth": "21in"
+      },
+      {
+        "type": "toilet",
+        "side": "N",
+        "offset": "18in"
+      }
+    ]
+  }
+}
