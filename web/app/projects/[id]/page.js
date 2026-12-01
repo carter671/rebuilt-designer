@@ -1,0 +1,282 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Shell from "../../../components/Shell";
+import PlanCanvas from "../../../components/PlanCanvas";
+import Viewer3D from "../../../components/Viewer3D";
+import { api, apiJson } from "../../../lib/api";
+import { feetIn, money, tradeLabel } from "../../../lib/format";
+
+const EXPORTS = [
+  ["drawings", "Plan set PDF"],
+  ["takeoff-pdf", "Takeoff PDF"],
+  ["takeoff-csv", "Takeoff CSV"],
+  ["internal", "Internal cost PDF"],
+  ["client", "Client quote PDF"],
+  ["scopes", "Trade scope PDFs"],
+  ["glb", "GLB model"],
+  ["elements-csv", "3D elements CSV"],
+];
+
+export default function EditorPage() {
+  const params = useParams();
+  const id = params.id;
+  const [me, setMe] = useState(null);
+  const [view, setView] = useState(null);
+  const [internal, setInternal] = useState(null);
+  const [tab, setTab] = useState("quote");
+  const [tool, setTool] = useState("select");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [glbKey, setGlbKey] = useState(0);
+  const [share, setShare] = useState("");
+  const [exportsOpen, setExportsOpen] = useState(false);
+
+  useEffect(() => {
+    Promise.all([apiJson("/api/auth/me"), apiJson(`/api/projects/${id}`)])
+      .then(([user, project]) => {
+        setMe(user);
+        setView(project);
+      })
+      .catch((err) => setError(err.message));
+  }, [id]);
+
+  useEffect(() => {
+    if (!view) return undefined;
+    let dead = false;
+    apiJson(`/api/projects/${id}/internal`).then((data) => {
+      if (!dead) setInternal(data);
+    }).catch(() => {});
+    return () => {
+      dead = true;
+    };
+  }, [id, view]);
+
+  const commit = useCallback(async (ops, meta = {}) => {
+    setBusy(true);
+    try {
+      const data = await apiJson(`/api/projects/${id}/edit`, { method: "POST", body: JSON.stringify({ ops }) });
+      setView(data);
+      setError("");
+      if (meta.settle) setGlbKey((value) => value + 1);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }, [id]);
+
+  async function download(kind) {
+    const response = await api(`/api/projects/${id}/export/${kind}`);
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      setError(data.detail || "Export failed");
+      return;
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const match = /filename="?([^"]+)"?/.exec(response.headers.get("content-disposition") || "");
+    link.href = url;
+    link.download = match ? match[1] : kind;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function makeShare() {
+    const data = await apiJson(`/api/projects/${id}/share`, { method: "POST" });
+    const url = `${window.location.origin}${data.path}`;
+    setShare(url);
+    if (navigator.clipboard) await navigator.clipboard.writeText(url).catch(() => {});
+  }
+
+  const project = view && view.project;
+  const geometry = view && view.geometry;
+  const quote = view && view.quote;
+
+  return (
+    <Shell company={me ? me.company.name : ""}>
+      <div className="editor-page" data-testid="editor">
+        <div className="editor-toolbar">
+          <div>
+            <p className="kicker">{project ? tradeLabel(project.trade) : "Project"} {busy ? "· updating" : ""}</p>
+            <h1>{project ? project.name : "Loading…"}</h1>
+          </div>
+          <div className="row">
+            {["select", "door", "window", "cabinet", "removal"].map((name) => (
+              <button key={name} type="button" className={tool === name ? "btn small tool on" : "btn-ghost small"} onClick={() => setTool(name)}>
+                {name === "select" ? "Move" : name[0].toUpperCase() + name.slice(1)}
+              </button>
+            ))}
+            <button type="button" className="btn-ghost small" onClick={() => setExportsOpen((open) => !open)} data-testid="export-menu">Export</button>
+            <button type="button" className="btn small" onClick={makeShare} data-testid="share-open">Share quote</button>
+          </div>
+        </div>
+        <div className="plan-card card">
+          {geometry ? <PlanCanvas geometry={geometry} tool={tool} onCommit={commit} /> : <p className="muted" style={{ padding: 16 }}>Loading the plan…</p>}
+        </div>
+        <Viewer3D projectId={id} refreshKey={glbKey} />
+        <aside className="side card">
+          <div className="tabs">
+            {["quote", "takeoff", "checks", "internal"].map((name) => (
+              <button key={name} type="button" className={tab === name ? "on" : ""} onClick={() => setTab(name)} data-testid={`tab-${name}`}>
+                {name === "internal" ? "Internal" : name[0].toUpperCase() + name.slice(1)}
+              </button>
+            ))}
+          </div>
+          <div className="side-body">
+            {error ? <p className="error">{error}</p> : null}
+            {share ? <p className="banner draft">Client link: <a href={share}>{share}</a></p> : null}
+            {exportsOpen ? (
+              <div className="row" style={{ marginBottom: 10 }}>
+                {EXPORTS.map(([kind, label]) => (
+                  <button key={kind} type="button" className="btn-ghost small" data-testid={`export-${kind}`} onClick={() => download(kind)}>{label}</button>
+                ))}
+              </div>
+            ) : null}
+            {geometry && tab !== "internal" ? (
+              <div className="measures">
+                {(geometry.rooms || []).filter((room) => room.rectangular).map((room) => (
+                  <div key={room.id}>
+                    <label htmlFor={`w-${room.id}`}>{room.name} width (ft)</label>
+                    <input
+                      id={`w-${room.id}`}
+                      data-testid={`room-width-${room.id}`}
+                      key={`${room.id}-w-${room.w}`}
+                      type="number"
+                      step="0.5"
+                      min="3"
+                      defaultValue={(room.w / 12).toFixed(2)}
+                      onBlur={(event) => {
+                        const inches = parseFloat(event.target.value) * 12;
+                        if (Number.isFinite(inches) && Math.abs(inches - room.w) > 0.4) {
+                          commit([{ op: "set_room_dim", room: room.id, key: "w", inches }], { settle: true });
+                        }
+                      }}
+                    />
+                    <span className="muted">{feetIn(room.w)}</span>
+                  </div>
+                ))}
+                {geometry.deck ? (
+                  <div>
+                    <label htmlFor="deck-width">Deck width (ft)</label>
+                    <input
+                      id="deck-width"
+                      data-testid="deck-width"
+                      key={`deck-${geometry.deck.width}`}
+                      type="number"
+                      step="0.5"
+                      min="4"
+                      defaultValue={(geometry.deck.width / 12).toFixed(2)}
+                      onBlur={(event) => {
+                        const inches = parseFloat(event.target.value) * 12;
+                        if (Number.isFinite(inches) && Math.abs(inches - geometry.deck.width) > 0.4) {
+                          commit([{ op: "set_deck", width: inches }], { settle: true });
+                        }
+                      }}
+                    />
+                  </div>
+                ) : null}
+                {geometry.roof ? (
+                  <div>
+                    <label htmlFor="roof-length">Roof length (ft)</label>
+                    <input
+                      id="roof-length"
+                      data-testid="roof-length"
+                      key={`roof-${geometry.roof.length}`}
+                      type="number"
+                      step="1"
+                      min="6"
+                      defaultValue={(geometry.roof.length / 12).toFixed(2)}
+                      onBlur={(event) => {
+                        const inches = parseFloat(event.target.value) * 12;
+                        if (Number.isFinite(inches) && Math.abs(inches - geometry.roof.length) > 0.4) {
+                          commit([{ op: "set_roof", length: inches }], { settle: true });
+                        }
+                      }}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {tab === "quote" && quote ? (
+              <div data-testid="quote-panel">
+                {view.held ? <div className="banner draft">DRAFT — not a firm price. {view.hold_reason}</div> : <div className="banner" style={{ background: "var(--green-soft)", color: "var(--green)" }}>Ready to send</div>}
+                <div className="muted">{quote.est_no} · valid {quote.valid_days} days</div>
+                {quote.sections.map((section) => (
+                  <div className="line" key={section.name}><span /><span>{section.name}</span><b>{money(section.price)}</b></div>
+                ))}
+                {quote.lines.slice(0, 8).map((line) => (
+                  <div className="line" key={`${line.code}-${line.desc}`}>
+                    <code>{line.code}</code>
+                    <span>{line.desc}{line.allowance ? " (allowance)" : ""}</span>
+                    <span>{money(line.price)}</span>
+                  </div>
+                ))}
+                <div className="quote-total"><span>Client total</span><b data-testid="quote-total">{money(quote.total)}</b></div>
+                <p className="group-title">Payment schedule</p>
+                {quote.payment.map((row) => (
+                  <div className="line" key={row.label}><span>{Math.round(row.pct * 100)}%</span><span>{row.label}</span><span>{money(row.amount)}</span></div>
+                ))}
+                <p className="disclaimer">{quote.disclaimer}</p>
+              </div>
+            ) : null}
+
+            {tab === "takeoff" && view ? (
+              <div>
+                {view.takeoff.map((row) => (
+                  <div className="line" key={row.code}>
+                    <code>{row.code}</code>
+                    <span>{row.desc}<br /><span className="muted">{row.basis}</span></span>
+                    <span>{row.qty.toLocaleString(undefined, { maximumFractionDigits: 1 })} {row.unit}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {tab === "checks" && view ? (
+              <div data-testid="checks-panel">
+                <p className="muted">{view.summary.pass} pass · {view.summary.warn} warn · {view.summary.fail} fail · {view.summary.flag} flag</p>
+                {view.summary.fail ? <p className="banner bad">Failing checks hold the client quote as a draft.</p> : null}
+                <p className="group-title">Engineer review</p>
+                {view.pe_flags.length ? view.pe_flags.map((check) => (
+                  <div className={`check ${check.level}`} key={check.text}><div className="lvl">{check.level}</div>{check.text}</div>
+                )) : <p className="muted">No grouped PE flags on this model.</p>}
+                <p className="group-title">All checks</p>
+                {view.checks.map((check) => (
+                  <div className={`check ${check.level}`} key={`${check.level}-${check.text}`}>
+                    <div className="lvl">{check.level}{check.ref ? ` · ${check.ref}` : ""}</div>
+                    {check.text}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {tab === "internal" && internal ? (
+              <div data-testid="internal-panel">
+                <div className="banner internal">{internal.banner}</div>
+                <div className="stats" style={{ gridTemplateColumns: "1fr 1fr", marginBottom: 10 }}>
+                  <div className="stat"><b>{money(internal.cost)}</b><span>Our cost</span></div>
+                  <div className="stat"><b>{money(internal.price)}</b><span>Client price</span></div>
+                  <div className="stat"><b>{money(internal.profit)}</b><span>Profit</span></div>
+                  <div className="stat"><b>{(internal.margin * 100).toFixed(1)}%</b><span>Margin</span></div>
+                </div>
+                {internal.lines.map((line) => (
+                  <div className="line" key={line.code}>
+                    <code>{line.code}</code>
+                    <span>{line.desc}<br /><span className="muted">{money(line.material_unit)} mat · {line.labor_hr_unit} hr · {(line.markup * 100).toFixed(0)}% markup</span></span>
+                    <span>{money(line.cost)}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </aside>
+      </div>
+    </Shell>
+  );
+}

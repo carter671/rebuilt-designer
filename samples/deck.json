@@ -1,0 +1,8 @@
+{
+  "_note": "EXAMPLE project for testing. Not a real client.",
+  "project": {"name": "New attached deck", "client": "Sample Client C", "address": "789 Example Rd, Columbus, OH 43220 (example)"},
+  "trade": "deck", "default_unit": "ft",
+  "deck": {"width": "16'-0\"", "depth": "12'-0\"", "height": "4'-0\"", "joist": "2x8", "species": "SP", "spacing": 16,
+           "cantilever": "1'-6\"", "post_spacing": "8'-0\"", "footing_dia": "16in", "footing_depth": "36in",
+           "stair_width": "4'-0\"", "decking": "composite"}
+}

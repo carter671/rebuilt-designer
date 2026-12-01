@@ -1,0 +1,22 @@
+{
+  "_note": "EXAMPLE project for testing. Not a real client.",
+  "project": {"name": "Kitchen remodel + open wall to dining", "client": "Sample Client A", "address": "123 Example St, Columbus, OH 43201 (example)", "jurisdiction": "City of Columbus"},
+  "trade": "kitchen",
+  "default_unit": "ft",
+  "rooms": [
+    {"id": "K", "name": "Kitchen", "w": "12'-0\"", "d": "14'-0\"", "at": ["0in", "0in"], "ceiling": "8'-0\""},
+    {"id": "DN", "name": "Dining", "w": "11'-6\"", "d": "14'-0\"", "attach": {"to": "K", "side": "E", "offset": "0in"}, "ceiling": "8'-0\""}
+  ],
+  "openings": [
+    {"room": "K", "side": "S", "type": "window", "offset": "4'-0\"", "width": "3'-0\"", "height": "3'-6\"", "sill": "3'-6\""},
+    {"room": "K", "side": "W", "type": "door", "offset": "10'-6\"", "width": "2'-8\"", "swing": "in-left"},
+    {"room": "DN", "side": "N", "type": "window", "offset": "3'-0\"", "width": "5'-0\"", "height": "4'-6\"", "sill": "2'-6\""}
+  ],
+  "removals": [{"room": "K", "side": "E", "offset": "2'-0\"", "length": "10'-0\""}],
+  "bearing": [{"room": "K", "side": "E", "bearing": "unknown"}],
+  "kitchen": {
+    "base_runs": [{"room": "K", "side": "S", "offset": "0in", "length": "12'-0\""}, {"room": "K", "side": "W", "offset": "2'-0\"", "length": "7'-6\""}],
+    "upper_runs": [{"room": "K", "side": "S", "offset": "0in", "length": "3'-6\""}, {"room": "K", "side": "S", "offset": "7'-6\"", "length": "4'-6\""}],
+    "island": {"room": "K", "x": "6'-0\"", "y": "6'-0\"", "w": "4'-6\"", "d": "3'-0\""}
+  }
+}

@@ -1,0 +1,1352 @@
+{
+ "_note": "EXAMPLE price book for the whole-house quote. City fees are from the cited City of Columbus pages. Every other unit cost is an estimator ASSUMPTION for central Ohio 2026, labelled as such; nothing here is a supplier or sub quote. Replace with real bids before use.",
+ "model": "stacked",
+ "as_of": "2026-11-30",
+ "max_age_days": 60,
+ "labor_rate": 65,
+ "labor_rate_basis": "self-perform crew, loaded rate (wage + burden): ASSUMED",
+ "overhead": 0.1,
+ "profit": 0.1,
+ "contingency": 0.07,
+ "builders_risk": 0.005,
+ "stack_basis": "Overhead 10% and profit 10% on direct cost (not on city fees or allowances, which pass through at cost). Contingency 7% of hard cost, shown to the client as its own line. All three are ASSUMPTIONS; NAHB's 2024 survey puts average builder profit at 11.0% of the sales price.",
+ "divisions": [
+  [
+   "01A",
+   "Permits, fees and design services",
+   "General"
+  ],
+  [
+   "01B",
+   "General conditions",
+   "General"
+  ],
+  [
+   "02",
+   "Site work and excavation",
+   "Site work"
+  ],
+  [
+   "03",
+   "Foundation and slab",
+   "Concrete"
+  ],
+  [
+   "06A",
+   "Framing (lumber and trusses)",
+   "Framing"
+  ],
+  [
+   "07A",
+   "Roofing",
+   "Roofing"
+  ],
+  [
+   "08",
+   "Windows and exterior doors",
+   "Windows + doors"
+  ],
+  [
+   "07B",
+   "Exterior siding and trim",
+   "Siding"
+  ],
+  [
+   "07C",
+   "Insulation",
+   "Insulation"
+  ],
+  [
+   "09A",
+   "Drywall",
+   "Drywall"
+  ],
+  [
+   "06B",
+   "Interior trim and doors",
+   "Trim carpentry"
+  ],
+  [
+   "12",
+   "Cabinets and countertops",
+   "Cabinets"
+  ],
+  [
+   "09B",
+   "Flooring and tile",
+   "Flooring + tile"
+  ],
+  [
+   "09C",
+   "Paint",
+   "Paint"
+  ],
+  [
+   "22",
+   "Plumbing",
+   "Plumbing"
+  ],
+  [
+   "26",
+   "Electrical",
+   "Electrical"
+  ],
+  [
+   "23",
+   "HVAC",
+   "HVAC"
+  ],
+  [
+   "11",
+   "Appliances (allowance)",
+   "Appliances"
+  ],
+  [
+   "32A",
+   "Driveway and flatwork",
+   "Flatwork"
+  ],
+  [
+   "32B",
+   "Landscaping (allowance)",
+   "Landscaping"
+  ]
+ ],
+ "items": {
+  "PERMITBLD": {
+   "div": "01A",
+   "unit": "ea",
+   "client_desc": "Columbus building permit (new 1-3 family, plan review + 6 inspections)",
+   "material": 1100,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "fee",
+   "basis": "City of Columbus published fee: 1, 2 and 3 Family Dwelling, New Construction $1,100 (2026 fee schedule)",
+   "src": "COL_FEES"
+  },
+  "PERMITMEP": {
+   "div": "01A",
+   "unit": "ea",
+   "client_desc": "Columbus electrical, plumbing and mechanical permits",
+   "material": 275,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "fee",
+   "basis": "City of Columbus published fee: Mechanical, Electrical and Plumbing $275 each; separate permit per trade ASSUMED",
+   "src": "COL_FEES",
+   "est": true
+  },
+  "WCAP": {
+   "div": "01A",
+   "unit": "ea",
+   "client_desc": "Water system capacity charge",
+   "material": 1406,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "fee",
+   "basis": "City of Columbus published fee: 5/8in, inside Columbus, effective 4/1/2026",
+   "src": "DPU_WATER"
+  },
+  "WMETER": {
+   "div": "01A",
+   "unit": "ea",
+   "client_desc": "Water meter charge",
+   "material": 335,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "fee",
+   "basis": "City of Columbus published fee: 5/8in disc meter $335 ($451 if a meter box is required)",
+   "src": "DPU_WATER"
+  },
+  "WFRONT": {
+   "div": "01A",
+   "unit": "lf",
+   "client_desc": "Water front-footage charge",
+   "material": 22,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "fee",
+   "basis": "City of Columbus published fee: $22 per lf; frontage ASSUMED 60 ft and charge applies only if not previously assessed",
+   "src": "DPU_WATER",
+   "est": true
+  },
+  "SPERMIT": {
+   "div": "01A",
+   "unit": "ea",
+   "client_desc": "Sanitary sewer permit",
+   "material": 85,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "fee",
+   "basis": "City of Columbus published fee: sewer permit $85",
+   "src": "DPU_SEWER"
+  },
+  "SCAP": {
+   "div": "01A",
+   "unit": "ea",
+   "client_desc": "Sewer system capacity charge",
+   "material": 3892,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "fee",
+   "basis": "City of Columbus published fee: 3/4in standard residential $3,892",
+   "src": "DPU_SEWER"
+  },
+  "SFRONT": {
+   "div": "01A",
+   "unit": "lf",
+   "client_desc": "Sewer front-footage charge",
+   "material": 45,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "fee",
+   "basis": "City of Columbus published fee: $45 per lf (C.C. 1137.01); frontage ASSUMED 60 ft, only if not previously assessed",
+   "src": "DPU_SEWER",
+   "est": true
+  },
+  "SURVEY": {
+   "div": "01A",
+   "unit": "ea",
+   "client_desc": "Boundary survey, plot plan and stake-out",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 1950,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "est": true
+  },
+  "ENERGY": {
+   "div": "01A",
+   "unit": "ea",
+   "client_desc": "Energy compliance report and blower-door test",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 450,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "est": true
+  },
+  "TRUSSENG": {
+   "div": "01A",
+   "unit": "ea",
+   "client_desc": "Sealed truss design drawings",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 250,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid); many truss suppliers include this",
+   "est": true
+  },
+  "PELETTER": {
+   "div": "01A",
+   "unit": "ea",
+   "client_desc": "Engineer's letter if requested by plan review",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 750,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "est": true
+  },
+  "SUPER": {
+   "div": "01B",
+   "unit": "wk",
+   "client_desc": "Site supervision",
+   "material": 0,
+   "labor_hr": 10,
+   "sub": 0,
+   "kind": "self",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "TEMPPOWER": {
+   "div": "01B",
+   "unit": "ea",
+   "client_desc": "Temporary power",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 950,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "PORTAJOHN": {
+   "div": "01B",
+   "unit": "mo",
+   "client_desc": "Portable toilet",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 185,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "DUMP20": {
+   "div": "01B",
+   "unit": "ea",
+   "client_desc": "Dumpsters and haul-away",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 575,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "CLEAN": {
+   "div": "01B",
+   "unit": "sf",
+   "client_desc": "Rough and final cleaning",
+   "material": 0,
+   "labor_hr": 0.01,
+   "sub": 0.3,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "BRISK": {
+   "div": "01B",
+   "unit": "ea",
+   "client_desc": "Builder's risk insurance",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "pct",
+   "basis": "0.5% of hard cost: ASSUMED between $0.30 per $100 of value (Farmer Brown, 2026 guide) and 1.3% to 2% (MCG Homes)",
+   "src": "BRISK"
+  },
+  "SITEPREP": {
+   "div": "02",
+   "unit": "sf",
+   "client_desc": "Clearing, topsoil strip and rough grade",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 0.35,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "EXCAV": {
+   "div": "02",
+   "unit": "lf",
+   "client_desc": "Footing excavation and backfill",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 9.5,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SILT": {
+   "div": "02",
+   "unit": "lf",
+   "client_desc": "Erosion control",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 3.0,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "WATERSVC": {
+   "div": "02",
+   "unit": "lf",
+   "client_desc": "Water service line",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 42,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "est": true
+  },
+  "SEWERLAT": {
+   "div": "02",
+   "unit": "lf",
+   "client_desc": "Sanitary lateral to the main",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 85,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "est": true
+  },
+  "FINALGRADE": {
+   "div": "02",
+   "unit": "sf",
+   "client_desc": "Final grade and topsoil",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 0.25,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "FTG": {
+   "div": "03",
+   "unit": "lf",
+   "client_desc": "Concrete footings",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 24,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "FWALL": {
+   "div": "03",
+   "unit": "lf",
+   "client_desc": "Concrete frost walls",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 52,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SLABH": {
+   "div": "03",
+   "unit": "sf",
+   "client_desc": "House slab on stone and vapor retarder",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 6.75,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SLABG": {
+   "div": "03",
+   "unit": "sf",
+   "client_desc": "Garage slab",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 6.25,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SLABINS": {
+   "div": "03",
+   "unit": "lf",
+   "client_desc": "Slab-edge insulation",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 7,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "EXTWALL": {
+   "div": "06A",
+   "unit": "lf",
+   "client_desc": "2x6 exterior wall framing",
+   "material": 36,
+   "labor_hr": 0,
+   "sub": 16,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "INTWALL": {
+   "div": "06A",
+   "unit": "lf",
+   "client_desc": "Interior wall framing",
+   "material": 14,
+   "labor_hr": 0,
+   "sub": 9,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "HEADER": {
+   "div": "06A",
+   "unit": "ea",
+   "client_desc": "Headers",
+   "material": 55,
+   "labor_hr": 0,
+   "sub": 25,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SHEATH": {
+   "div": "06A",
+   "unit": "sf",
+   "client_desc": "Wall sheathing and house wrap",
+   "material": 1.3,
+   "labor_hr": 0,
+   "sub": 0.55,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "TRUSS": {
+   "div": "06A",
+   "unit": "ea",
+   "client_desc": "House roof trusses",
+   "material": 245,
+   "labor_hr": 0,
+   "sub": 40,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "GTRUSS": {
+   "div": "06A",
+   "unit": "ea",
+   "client_desc": "Garage roof trusses",
+   "material": 215,
+   "labor_hr": 0,
+   "sub": 40,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "ROOFSHTG": {
+   "div": "06A",
+   "unit": "sheet",
+   "client_desc": "Roof sheathing",
+   "material": 24,
+   "labor_hr": 0,
+   "sub": 10,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "FRAMEHW": {
+   "div": "06A",
+   "unit": "ea",
+   "client_desc": "Framing hardware and fasteners",
+   "material": 1450,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "mat",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "CRANE": {
+   "div": "06A",
+   "unit": "ea",
+   "client_desc": "Crane to set trusses",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 900,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SHINGLE": {
+   "div": "07A",
+   "unit": "sq",
+   "client_desc": "Architectural shingles, installed",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 310,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "UNDERLAY": {
+   "div": "07A",
+   "unit": "roll",
+   "client_desc": "Synthetic underlayment",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 150,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "ICE": {
+   "div": "07A",
+   "unit": "roll",
+   "client_desc": "Ice and water shield",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 140,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "DRIP": {
+   "div": "07A",
+   "unit": "lf",
+   "client_desc": "Drip edge",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 2.75,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "STARTER": {
+   "div": "07A",
+   "unit": "lf",
+   "client_desc": "Starter strip",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 2.25,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "RIDGECAP": {
+   "div": "07A",
+   "unit": "lf",
+   "client_desc": "Ridge cap",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 6.5,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "RIDGEVENT": {
+   "div": "07A",
+   "unit": "lf",
+   "client_desc": "Ridge vent",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 9.0,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "WALLFLASH": {
+   "div": "07A",
+   "unit": "lf",
+   "client_desc": "Step and counter flashing at the garage roof",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 14,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "WIN": {
+   "div": "08",
+   "unit": "ea",
+   "client_desc": "Window installation and flashing",
+   "material": 25,
+   "labor_hr": 0,
+   "sub": 145,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "WINUNIT": {
+   "div": "08",
+   "unit": "sf",
+   "client_desc": "Vinyl low-E windows",
+   "material": 32,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "mat",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "ENTRY": {
+   "div": "08",
+   "unit": "ea",
+   "client_desc": "Fiberglass entry door",
+   "material": 1250,
+   "labor_hr": 0,
+   "sub": 325,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "PATIO": {
+   "div": "08",
+   "unit": "ea",
+   "client_desc": "Patio slider",
+   "material": 1750,
+   "labor_hr": 0,
+   "sub": 350,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "FIREDOOR": {
+   "div": "08",
+   "unit": "ea",
+   "client_desc": "House-to-garage door, 20-minute, self-closing",
+   "material": 575,
+   "labor_hr": 0,
+   "sub": 225,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "GARSVC": {
+   "div": "08",
+   "unit": "ea",
+   "client_desc": "Garage service door",
+   "material": 480,
+   "labor_hr": 0,
+   "sub": 225,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "OHDOOR": {
+   "div": "08",
+   "unit": "ea",
+   "client_desc": "Garage overhead door with opener",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 2650,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SIDING": {
+   "div": "07B",
+   "unit": "sf",
+   "client_desc": "Vinyl siding and trim",
+   "material": 2.4,
+   "labor_hr": 0,
+   "sub": 2.35,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SOFFIT": {
+   "div": "07B",
+   "unit": "lf",
+   "client_desc": "Soffit and fascia",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 15,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "GUTTER": {
+   "div": "07B",
+   "unit": "lf",
+   "client_desc": "Seamless gutters and downspouts",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 10.5,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "INSWALL": {
+   "div": "07C",
+   "unit": "sf",
+   "client_desc": "Wall insulation",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 1.35,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "INSATTIC": {
+   "div": "07C",
+   "unit": "sf",
+   "client_desc": "Attic insulation",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 1.75,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "AIRSEAL": {
+   "div": "07C",
+   "unit": "ea",
+   "client_desc": "Air sealing and baffles",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 950,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "DRYWALL": {
+   "div": "09A",
+   "unit": "sf",
+   "client_desc": "Drywall, hung and finished",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 2.35,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "GARGYP": {
+   "div": "09A",
+   "unit": "sf",
+   "client_desc": "Garage gypsum, taped",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 1.85,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "INTDOOR": {
+   "div": "06B",
+   "unit": "ea",
+   "client_desc": "Interior doors, installed",
+   "material": 185,
+   "labor_hr": 1.25,
+   "sub": 0,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "CLOSETALW": {
+   "div": "06B",
+   "unit": "ea",
+   "client_desc": "Closet allowance (framing, door, shelving)",
+   "material": 650,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "allow",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid); closets are not drawn yet",
+   "est": true,
+   "allowance": true
+  },
+  "TRIM": {
+   "div": "06B",
+   "unit": "lf",
+   "client_desc": "Base and casing",
+   "material": 1.85,
+   "labor_hr": 0.045,
+   "sub": 0,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "HARDWARE": {
+   "div": "06B",
+   "unit": "ea",
+   "client_desc": "Door hardware",
+   "material": 38,
+   "labor_hr": 0.3,
+   "sub": 0,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "BATHACC": {
+   "div": "06B",
+   "unit": "ea",
+   "client_desc": "Bath accessories",
+   "material": 325,
+   "labor_hr": 1.5,
+   "sub": 0,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "CABBASE": {
+   "div": "12",
+   "unit": "lf",
+   "client_desc": "Base cabinets, installed",
+   "material": 285,
+   "labor_hr": 0.75,
+   "sub": 0,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "CABUP": {
+   "div": "12",
+   "unit": "lf",
+   "client_desc": "Upper cabinets, installed",
+   "material": 195,
+   "labor_hr": 0.6,
+   "sub": 0,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "CABISL": {
+   "div": "12",
+   "unit": "lf",
+   "client_desc": "Island cabinets, installed",
+   "material": 310,
+   "labor_hr": 0.8,
+   "sub": 0,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "QUARTZ": {
+   "div": "12",
+   "unit": "sf",
+   "client_desc": "Quartz countertops",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 72,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "VANITY": {
+   "div": "12",
+   "unit": "lf",
+   "client_desc": "Bath vanities with tops",
+   "material": 240,
+   "labor_hr": 0.75,
+   "sub": 0,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "FLOORLVP": {
+   "div": "09B",
+   "unit": "sf",
+   "client_desc": "LVP flooring",
+   "material": 3.1,
+   "labor_hr": 0,
+   "sub": 1.95,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "TILEFLR": {
+   "div": "09B",
+   "unit": "sf",
+   "client_desc": "Floor tile",
+   "material": 4.25,
+   "labor_hr": 0,
+   "sub": 7.25,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "TILEWALL": {
+   "div": "09B",
+   "unit": "sf",
+   "client_desc": "Shower and tub wall tile",
+   "material": 5.5,
+   "labor_hr": 0,
+   "sub": 11,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SPLASH": {
+   "div": "09B",
+   "unit": "sf",
+   "client_desc": "Kitchen backsplash",
+   "material": 8,
+   "labor_hr": 0,
+   "sub": 14,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "WPROOF": {
+   "div": "09B",
+   "unit": "sf",
+   "client_desc": "Cement board and waterproofing",
+   "material": 3.25,
+   "labor_hr": 0,
+   "sub": 3.5,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SHOWERPAN": {
+   "div": "09B",
+   "unit": "ea",
+   "client_desc": "Tiled shower pan",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 650,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "PAINT": {
+   "div": "09C",
+   "unit": "sf",
+   "client_desc": "Interior paint",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 1.05,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "PAINTDOOR": {
+   "div": "09C",
+   "unit": "ea",
+   "client_desc": "Door and trim paint",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 95,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "PLROUGH": {
+   "div": "22",
+   "unit": "ea",
+   "client_desc": "Plumbing rough-in",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 850,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "PLFIXALW": {
+   "div": "22",
+   "unit": "ea",
+   "client_desc": "Plumbing fixture allowance",
+   "material": 325,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "allow",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "allowance": true
+  },
+  "PLSET": {
+   "div": "22",
+   "unit": "ea",
+   "client_desc": "Set and trim fixtures",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 185,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "TUBSHWR": {
+   "div": "22",
+   "unit": "ea",
+   "client_desc": "Tub with shower valve",
+   "material": 650,
+   "labor_hr": 0,
+   "sub": 350,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "VALVE": {
+   "div": "22",
+   "unit": "ea",
+   "client_desc": "Shower valve",
+   "material": 240,
+   "labor_hr": 0,
+   "sub": 150,
+   "kind": "mixed",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SINKHOOK": {
+   "div": "22",
+   "unit": "ea",
+   "client_desc": "Kitchen sink, faucet and disposal hookup",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 325,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "DWHOOK": {
+   "div": "22",
+   "unit": "ea",
+   "client_desc": "Dishwasher hookup",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 185,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "WH": {
+   "div": "22",
+   "unit": "ea",
+   "client_desc": "Gas water heater, 50 gal",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 2150,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "GASPIPE": {
+   "div": "22",
+   "unit": "ea",
+   "client_desc": "Gas piping",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 1650,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "HOSEBIB": {
+   "div": "22",
+   "unit": "ea",
+   "client_desc": "Hose bibs",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 210,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "ELECSVC": {
+   "div": "26",
+   "unit": "ea",
+   "client_desc": "200A electrical service and panel",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 3400,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "ELECWIRE": {
+   "div": "26",
+   "unit": "sf",
+   "client_desc": "Branch wiring",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 2.25,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "RECEPT": {
+   "div": "26",
+   "unit": "ea",
+   "client_desc": "Receptacles",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 48,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "GFCI": {
+   "div": "26",
+   "unit": "ea",
+   "client_desc": "GFCI devices",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 95,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SWITCH": {
+   "div": "26",
+   "unit": "ea",
+   "client_desc": "Switches",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 45,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "LIGHT": {
+   "div": "26",
+   "unit": "ea",
+   "client_desc": "Light boxes and installation",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 85,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "LIGHTALW": {
+   "div": "26",
+   "unit": "ea",
+   "client_desc": "Light fixture allowance",
+   "material": 110,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "allow",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "allowance": true
+  },
+  "EXTLIGHT": {
+   "div": "26",
+   "unit": "ea",
+   "client_desc": "Exterior light installation",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 85,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "DEDCKT": {
+   "div": "26",
+   "unit": "ea",
+   "client_desc": "Dedicated circuits",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 185,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "SMOKE": {
+   "div": "26",
+   "unit": "ea",
+   "client_desc": "Smoke and CO alarms",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 110,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "FAN": {
+   "div": "26",
+   "unit": "ea",
+   "client_desc": "Bath exhaust fans",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 285,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "LOADCALC": {
+   "div": "23",
+   "unit": "ea",
+   "client_desc": "HVAC load calculation and duct design",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 350,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "FURNACE": {
+   "div": "23",
+   "unit": "ea",
+   "client_desc": "Gas furnace",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 4300,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "ACUNIT": {
+   "div": "23",
+   "unit": "ea",
+   "client_desc": "Central air conditioning",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 4600,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "DUCT": {
+   "div": "23",
+   "unit": "sf",
+   "client_desc": "Ductwork",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 3.6,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "REGISTER": {
+   "div": "23",
+   "unit": "ea",
+   "client_desc": "Registers and returns",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 45,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "DRYERVENT": {
+   "div": "23",
+   "unit": "ea",
+   "client_desc": "Dryer vent",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 195,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "HOODVENT": {
+   "div": "23",
+   "unit": "ea",
+   "client_desc": "Range hood vent",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 295,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)"
+  },
+  "APPLALW": {
+   "div": "11",
+   "unit": "ea",
+   "client_desc": "Appliance allowance",
+   "material": 6500,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "allow",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "allowance": true
+  },
+  "DRIVEWAY": {
+   "div": "32A",
+   "unit": "sf",
+   "client_desc": "Concrete driveway",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 9.75,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "est": true
+  },
+  "WALK": {
+   "div": "32A",
+   "unit": "sf",
+   "client_desc": "Concrete walk",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 10.5,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "est": true
+  },
+  "STOOP": {
+   "div": "32A",
+   "unit": "sf",
+   "client_desc": "Concrete stoop and landing",
+   "material": 0,
+   "labor_hr": 0,
+   "sub": 14,
+   "kind": "sub",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "est": true
+  },
+  "LANDALW": {
+   "div": "32B",
+   "unit": "ea",
+   "client_desc": "Landscaping allowance",
+   "material": 4500,
+   "labor_hr": 0,
+   "sub": 0,
+   "kind": "allow",
+   "basis": "EXAMPLE estimator assumption, central Ohio 2026 (not a quote; replace with your sub bid)",
+   "allowance": true
+  }
+ },
+ "sources": {
+  "COL_FEES": "https://www.columbus.gov/files/sharedassets/city/v/13/building-and-zoning/fee-schedule/2026-combined-development-related-fee-schedule.pdf",
+  "DPU_WATER": "https://www.columbus.gov/files/sharedassets/city/v/3/utilities/contractors/water-service-connection-charges.pdf",
+  "DPU_SEWER": "https://www.columbus.gov/Services/Columbus-Water-Power/About-Columbus-Water-Power/Obtaining-Service/Obtaining-Sanitary-Sewer-Service",
+  "BRISK": "https://farmerbrown.com/e-book-2026-guide-to-builders-risk-insurance/ ; https://www.mcghomes.com/blog/why-builders-risk-insurance-matters-for-your-construction-project",
+  "NAHB_COST": "https://www.nahb.org/-/media/NAHB/news-and-economics/docs/housing-economics-plus/special-studies/2025/special-study-cost-of-constructing-a-home-2024-january-2025.pdf",
+  "NAHB_SF": "https://www.nahb.org/blog/2025/10/square-foot-prices",
+  "MLS_COL": "https://betterhomestrategy.com/blog/cost-to-build-a-house-columbus-ohio/",
+  "Y2": "https://y2designbuild.com/new-construction/"
+ },
+ "sanity": {
+  "low": 160,
+  "high": 230,
+  "basis": [
+   [
+    "NAHB, East North Central division (Ohio), median contractor-built price, 2024 starts, excl. land",
+    186,
+    "NAHB_SF"
+   ],
+   [
+    "NAHB national average construction cost, 2024 (2,647 sf; cost only, before builder profit)",
+    162,
+    "NAHB_COST"
+   ],
+   [
+    "Columbus city new-construction closings, median, Jan-Sep 2026 (includes the lot)",
+    193,
+    "MLS_COL"
+   ],
+   [
+    "Columbus standard-build range quoted by a local builder, excl. land",
+    "150-200",
+    "Y2"
+   ]
+  ]
+ },
+ "nahb_shares": {
+  "Site work": 7.6,
+  "Foundations": 10.5,
+  "Framing": 16.6,
+  "Exterior finishes": 13.4,
+  "Major systems rough-ins": 19.2,
+  "Interior finishes": 24.1,
+  "Final steps": 6.5
+ },
+ "draws": [
+  [
+   "Deposit at signing",
+   0.1
+  ],
+  [
+   "Foundation and slab complete",
+   0.15
+  ],
+  [
+   "Framing and dry-in (roof, windows, doors)",
+   0.25
+  ],
+  [
+   "Rough-ins passed inspection (plumbing, electrical, HVAC)",
+   0.2
+  ],
+  [
+   "Drywall complete",
+   0.15
+  ],
+  [
+   "Cabinets, trim and flooring complete",
+   0.1
+  ],
+  [
+   "Final inspection and walkthrough",
+   0.05
+  ]
+ ],
+ "terms": {
+  "tax_note": "Ohio sales tax: as the contractor on a real-property job we pay tax on materials, and it's in the prices above. No separate sales tax line (Ohio Adm. Code 5703-9-14).",
+  "warranty": "1-year workmanship warranty (sample terms)."
+ },
+ "addons": {
+  "house": [
+   {
+    "code": "OPT-PATIO",
+    "desc": "12x12 rear concrete patio",
+    "price": 2900
+   }
+  ]
+ }
+}

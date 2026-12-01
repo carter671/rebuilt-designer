@@ -1,0 +1,6 @@
+{
+  "_note": "EXAMPLE project for testing. Not a real client.",
+  "project": {"name": "Roof replacement", "client": "Sample Client D", "address": "321 Example Ct, Columbus, OH 43230 (example)"},
+  "trade": "roof", "default_unit": "ft",
+  "roof": {"length": "44'-0\"", "width": "28'-0\"", "overhang": "1'-0\"", "pitch": 6, "style": "hip", "existing_layers": 1}
+}

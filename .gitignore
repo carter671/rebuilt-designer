@@ -1,0 +1,15 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+sample-output/
+data/
+web/node_modules/
+web/.next/
+node_modules/
+tools3d/node_modules/
+playwright-report/
+test-results/
+*.log
+.DS_Store

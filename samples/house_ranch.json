@@ -1,0 +1,438 @@
+{
+ "_note": "EXAMPLE project for the full-house run. Not a real client or design.",
+ "project": {
+  "name": "New 3 bed / 2 bath ranch, about 1,500 sf",
+  "client": "Sample Client E",
+  "address": "555 Example Ln, Columbus, OH 43219 (example)",
+  "jurisdiction": "City of Columbus"
+ },
+ "trade": "house",
+ "default_unit": "ft",
+ "walls": {
+  "ext_thickness": "6.5in",
+  "int_thickness": "4.5in"
+ },
+ "rooms": [
+  {
+   "id": "PBR",
+   "name": "Primary bedroom",
+   "at": [
+    "0in",
+    "0in"
+   ],
+   "w": "168in",
+   "d": "144in",
+   "ceiling": "8'-0\"",
+   "use": "bedroom",
+   "floor_level": "grade"
+  },
+  {
+   "id": "BR2",
+   "name": "Bedroom 2",
+   "at": [
+    "172.5in",
+    "0in"
+   ],
+   "w": "132in",
+   "d": "144in",
+   "ceiling": "8'-0\"",
+   "use": "bedroom",
+   "floor_level": "grade"
+  },
+  {
+   "id": "BR3",
+   "name": "Bedroom 3",
+   "at": [
+    "309in",
+    "0in"
+   ],
+   "w": "132in",
+   "d": "144in",
+   "ceiling": "8'-0\"",
+   "use": "bedroom",
+   "floor_level": "grade"
+  },
+  {
+   "id": "HALL",
+   "name": "Hall",
+   "at": [
+    "0in",
+    "148.5in"
+   ],
+   "w": "441in",
+   "d": "42in",
+   "ceiling": "8'-0\""
+  },
+  {
+   "id": "PBA",
+   "name": "Primary bath",
+   "at": [
+    "0in",
+    "195in"
+   ],
+   "w": "120in",
+   "d": "104in",
+   "ceiling": "8'-0\""
+  },
+  {
+   "id": "BA2",
+   "name": "Bath 2",
+   "at": [
+    "124.5in",
+    "195in"
+   ],
+   "w": "96in",
+   "d": "104in",
+   "ceiling": "8'-0\""
+  },
+  {
+   "id": "LAU",
+   "name": "Laundry",
+   "at": [
+    "225in",
+    "195in"
+   ],
+   "w": "72in",
+   "d": "104in",
+   "ceiling": "8'-0\""
+  },
+  {
+   "id": "LIN",
+   "name": "Linen + mech",
+   "at": [
+    "301.5in",
+    "195in"
+   ],
+   "w": "139.5in",
+   "d": "104in",
+   "ceiling": "8'-0\""
+  },
+  {
+   "id": "GR",
+   "name": "Kitchen / living / dining",
+   "at": [
+    "445.5in",
+    "0in"
+   ],
+   "w": "261.5in",
+   "d": "299in",
+   "ceiling": "8'-0\""
+  },
+  {
+   "id": "GAR",
+   "name": "Garage (2-car)",
+   "at": [
+    "711.5in",
+    "0in"
+   ],
+   "w": "264in",
+   "d": "264in",
+   "ceiling": "8'-0\""
+  }
+ ],
+ "openings": [
+  {
+   "room": "PBR",
+   "side": "S",
+   "type": "window",
+   "offset": "4'-6\"",
+   "width": "3'-0\"",
+   "status": "new",
+   "height": "5'-0\"",
+   "sill": "2'-0\"",
+   "label": "W1"
+  },
+  {
+   "room": "PBR",
+   "side": "N",
+   "type": "door",
+   "offset": "6'-0\"",
+   "width": "2'-8\"",
+   "status": "new",
+   "swing": "in-left"
+  },
+  {
+   "room": "BR2",
+   "side": "S",
+   "type": "window",
+   "offset": "4'-0\"",
+   "width": "3'-0\"",
+   "status": "new",
+   "height": "5'-0\"",
+   "sill": "2'-0\"",
+   "label": "W1"
+  },
+  {
+   "room": "BR2",
+   "side": "N",
+   "type": "door",
+   "offset": "1'-6\"",
+   "width": "2'-8\"",
+   "status": "new",
+   "swing": "in-left"
+  },
+  {
+   "room": "BR3",
+   "side": "S",
+   "type": "window",
+   "offset": "4'-0\"",
+   "width": "3'-0\"",
+   "status": "new",
+   "height": "5'-0\"",
+   "sill": "2'-0\"",
+   "label": "W1"
+  },
+  {
+   "room": "BR3",
+   "side": "N",
+   "type": "door",
+   "offset": "1'-6\"",
+   "width": "2'-8\"",
+   "status": "new",
+   "swing": "in-left"
+  },
+  {
+   "room": "PBA",
+   "side": "S",
+   "type": "door",
+   "offset": "3'-0\"",
+   "width": "2'-6\"",
+   "status": "new",
+   "swing": "in-left"
+  },
+  {
+   "room": "PBA",
+   "side": "N",
+   "type": "window",
+   "offset": "3'-6\"",
+   "width": "2'-0\"",
+   "status": "new",
+   "height": "3'-0\"",
+   "sill": "4'-6\"",
+   "label": "W3"
+  },
+  {
+   "room": "BA2",
+   "side": "S",
+   "type": "door",
+   "offset": "3'-0\"",
+   "width": "2'-6\"",
+   "status": "new",
+   "swing": "in-left"
+  },
+  {
+   "room": "BA2",
+   "side": "N",
+   "type": "window",
+   "offset": "3'-0\"",
+   "width": "2'-0\"",
+   "status": "new",
+   "height": "3'-0\"",
+   "sill": "4'-6\"",
+   "label": "W3"
+  },
+  {
+   "room": "LAU",
+   "side": "S",
+   "type": "door",
+   "offset": "1'-6\"",
+   "width": "2'-6\"",
+   "status": "new",
+   "swing": "in-left"
+  },
+  {
+   "room": "LIN",
+   "side": "S",
+   "type": "door",
+   "offset": "4'-0\"",
+   "width": "2'-6\"",
+   "status": "new",
+   "swing": "in-left"
+  },
+  {
+   "room": "HALL",
+   "side": "E",
+   "type": "cased",
+   "offset": "0in",
+   "width": "3'-6\"",
+   "status": "new"
+  },
+  {
+   "room": "GR",
+   "side": "S",
+   "type": "door",
+   "offset": "3'-0\"",
+   "width": "3'-0\"",
+   "status": "new",
+   "swing": "in-left",
+   "label": "Front entry"
+  },
+  {
+   "room": "GR",
+   "side": "S",
+   "type": "window",
+   "offset": "9'-0\"",
+   "width": "6'-0\"",
+   "status": "new",
+   "height": "5'-0\"",
+   "sill": "2'-0\"",
+   "label": "W2"
+  },
+  {
+   "room": "GR",
+   "side": "N",
+   "type": "window",
+   "offset": "6'-0\"",
+   "width": "4'-0\"",
+   "status": "new",
+   "height": "3'-6\"",
+   "sill": "3'-6\"",
+   "label": "W4"
+  },
+  {
+   "room": "GR",
+   "side": "N",
+   "type": "door",
+   "offset": "14'-0\"",
+   "width": "6'-0\"",
+   "status": "new",
+   "label": "Patio slider"
+  },
+  {
+   "room": "GR",
+   "side": "E",
+   "type": "door",
+   "offset": "2'-0\"",
+   "width": "3'-0\"",
+   "status": "new",
+   "swing": "in-left",
+   "label": "House-garage door (20 min / self-closing)"
+  },
+  {
+   "room": "GAR",
+   "side": "S",
+   "type": "door",
+   "offset": "3'-0\"",
+   "width": "16'-0\"",
+   "status": "new",
+   "height": "7'-0\"",
+   "label": "Overhead door 16x7"
+  },
+  {
+   "room": "GAR",
+   "side": "N",
+   "type": "door",
+   "offset": "2'-0\"",
+   "width": "3'-0\"",
+   "status": "new",
+   "swing": "in-left"
+  }
+ ],
+ "kitchen": {
+  "base_runs": [
+   {
+    "room": "GR",
+    "side": "N",
+    "offset": "1'-0\"",
+    "length": "12'-0\""
+   }
+  ],
+  "upper_runs": [
+   {
+    "room": "GR",
+    "side": "N",
+    "offset": "1'-0\"",
+    "length": "4'-6\""
+   }
+  ],
+  "island": {
+   "room": "GR",
+   "x": "5'-0\"",
+   "y": "16'-0\"",
+   "w": "6'-0\"",
+   "d": "3'-0\""
+  },
+  "sink": {
+   "run": 0,
+   "center": "6'-0\"",
+   "note": "centre of sink from the start of base run 1"
+  }
+ },
+ "roof": {
+  "length": "60'-0\"",
+  "width": "26'-0\"",
+  "overhang": "1'-0\"",
+  "pitch": 6,
+  "style": "gable",
+  "existing_layers": 0
+ },
+ "house": {
+  "foundation": "slab",
+  "wall_height": "8'-0\"",
+  "garage": "GAR",
+  "stories": 1,
+  "garage_roof": {
+   "style": "gable",
+   "pitch": 6,
+   "overhang": "1'-0\"",
+   "ridge": "EW",
+   "note": "separate lower gable; ridge parallel to the house; butts the house's east gable wall"
+  }
+ },
+ "baths": [
+  {
+   "room": "PBA",
+   "fixtures": [
+    {
+     "type": "toilet",
+     "side": "W",
+     "offset": "1'-6\""
+    },
+    {
+     "type": "vanity",
+     "side": "E",
+     "offset": "0in",
+     "width": "4'-6\""
+    },
+    {
+     "type": "shower",
+     "width": "5'-0\"",
+     "depth": "3'-0\"",
+     "corner": "NE"
+    }
+   ]
+  },
+  {
+   "room": "BA2",
+   "fixtures": [
+    {
+     "type": "tub",
+     "width": "5'-0\"",
+     "depth": "2'-6\"",
+     "corner": "NW"
+    },
+    {
+     "type": "toilet",
+     "side": "E",
+     "offset": "1'-6\""
+    },
+    {
+     "type": "vanity",
+     "side": "W",
+     "offset": "2'-0\"",
+     "width": "3'-0\""
+    }
+   ]
+  }
+ ],
+ "site": {
+  "_note": "EXAMPLE site assumptions; no survey or site plan yet",
+  "frontage_ft": 60,
+  "water_service_ft": 60,
+  "sewer_lateral_ft": 60,
+  "driveway_sf": 576,
+  "walk_sf": 80,
+  "stoop_sf": 32,
+  "lot_sf": 8400
+ }
+}
