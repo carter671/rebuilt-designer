@@ -10,6 +10,7 @@ from .model import poly_area
 from .units import fmt_ftin
 from .items import fixture_rects
 from .geometry import side_interval
+from .asbuilt import plan_y_down
 
 TRADES = ["Architecture", "Framing", "Concrete", "Roofing", "Electrical", "Plumbing", "HVAC", "Finishes"]
 SCHEMATIC = "Schematic design intent only: not engineered or sized; final routing by the licensed trade."
@@ -54,6 +55,7 @@ def _norm(a):
 class Model3D:
     def __init__(self, name):
         self.name = name; self.elements = []; self.issues = []
+        self.y_down = False   # plan +y drawn downward (genome as-builts): the GLB mirrors to match the plan
     def add(self, trade, typ, name, color, tris=None, lines=None, code=None, phase="new", info=None, schematic=False, opacity=1.0):
         e = {"id": f"E{len(self.elements)+1}", "trade": trade, "type": typ, "name": name, "code": code, "phase": phase,
              "color": color, "tris": tris or [], "lines": lines or [], "info": info or {}, "schematic": schematic, "opacity": opacity}
@@ -68,6 +70,7 @@ class Model3D:
 def build(r):
     p = r["project"]; pieces = r["pieces"]; codes = {t["code"] for t in r["takeoff"] if t["qty"]}
     m = Model3D(p.meta["name"])
+    m.y_down = plan_y_down(p.raw)
     C = lambda code: code if code in codes else None
     remodel = p.trade in ("kitchen", "bath")
     # A story id means the rooms are stacked: each keeps its own ceiling and floor height.
@@ -727,8 +730,8 @@ def _issues(p, r):
     return out
 
 # --------------------------------------------------------------------------- export
-def _to_gl(pt):    # inches, z-up -> metres, y-up
-    return (pt[0] * 0.0254, pt[2] * 0.0254, -pt[1] * 0.0254)
+def _to_gl(pt, y_down=False):    # inches, z-up -> metres, y-up
+    return (pt[0] * 0.0254, pt[2] * 0.0254, (pt[1] if y_down else -pt[1]) * 0.0254)
 
 def to_glb(m, path):
     bin_ = bytearray(); bviews, accs, meshes, nodes, mats = [], [], [], [], []
@@ -755,7 +758,8 @@ def to_glb(m, path):
         if e["tris"]:
             pos, nor = [], []
             for t in e["tris"]:
-                a, b, c = [_to_gl(q) for q in t]
+                a, b, c = [_to_gl(q, m.y_down) for q in t]
+                if m.y_down: b, c = c, b   # a mirror flips the winding; keep normals facing out
                 n = _norm(_cross(tuple(b[i] - a[i] for i in range(3)), tuple(c[i] - a[i] for i in range(3))))
                 if n == (0.0, 0.0, 0.0) or any(math.isnan(x) for x in n): n = (0.0, 1.0, 0.0)
                 for q in (a, b, c): pos += q; nor += n
@@ -763,7 +767,7 @@ def to_glb(m, path):
         if e["lines"]:
             pos = []
             for ln in e["lines"]:
-                for a, b in zip(ln, ln[1:]): pos += _to_gl(a) + _to_gl(b)
+                for a, b in zip(ln, ln[1:]): pos += _to_gl(a, m.y_down) + _to_gl(b, m.y_down)
             prims.append({"attributes": {"POSITION": add_acc(pos, 3, 34962)}, "mode": 1, "material": mat(e["color"], 1.0)})
         if not prims: continue
         meshes.append({"name": e["name"], "primitives": prims})
@@ -792,12 +796,13 @@ def to_obj(m, path):
         for t in e["tris"]:
             for q in t: lines.append(f"v {q[0]:.3f} {q[1]:.3f} {q[2]:.3f}")
             lines.append(f"f {vi} {vi+1} {vi+2}"); vi += 3
-    open(path, "w").write("\n".join(lines) + "\n"); open(path[:-4] + ".mtl", "w").write("\n".join(mtl) + "\n")
+    with open(path, "w", encoding="utf-8") as f: f.write("\n".join(lines) + "\n")
+    with open(path[:-4] + ".mtl", "w", encoding="utf-8") as f: f.write("\n".join(mtl) + "\n")
     return path
 
 def elements_csv(m, path):
     import csv
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f); w.writerow(["id", "trade", "type", "name", "quote_code", "phase", "schematic", "info"])
         for e in m.elements: w.writerow([e["id"], e["trade"], e["type"], e["name"], e["code"] or "", e["phase"], "yes" if e["schematic"] else "", json.dumps(e["info"])])
     return path
@@ -808,12 +813,14 @@ VIEWER_LIBS = ["build/three.min.js", "examples/js/controls/OrbitControls.js", "e
 def write_viewer(m, glb_path, html_path, three_dir=None):
     import os
     three_dir = three_dir or os.path.join(os.path.dirname(__file__), "..", "tools3d", "node_modules", "three")
-    libs = "\n".join(f"<script>/* three.js r147 (MIT) {l} */\n{open(os.path.join(three_dir, l)).read()}\n</script>" for l in VIEWER_LIBS)
-    glb64 = base64.b64encode(open(glb_path, "rb").read()).decode()
+    def _read(path, mode="r"):
+        with open(path, mode, **({} if "b" in mode else {"encoding": "utf-8"})) as f: return f.read()
+    libs = "\n".join(f"<script>/* three.js r147 (MIT) {l} */\n{_read(os.path.join(three_dir, l))}\n</script>" for l in VIEWER_LIBS)
+    glb64 = base64.b64encode(_read(glb_path, "rb")).decode()
     trades = [t for t in TRADES if any(e["trade"] == t for e in m.elements)]
     meta = {"name": m.name, "issues": m.issues, "trades": trades, "schematic": SCHEMATIC if any(e["schematic"] and e["trade"] in ("Electrical", "Plumbing", "HVAC") for e in m.elements) else ""}
     html = VIEWER_HTML.replace("/*LIBS*/", libs).replace("__GLB__", glb64).replace("__META__", json.dumps(meta))
-    open(html_path, "w").write(html)
+    with open(html_path, "w", encoding="utf-8") as f: f.write(html)
     return html_path
 
 VIEWER_HTML = r"""<!doctype html><html><head><meta charset="utf-8"><title>Rebuilt Designer 3D</title>

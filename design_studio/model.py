@@ -2,6 +2,7 @@
 import math
 from dataclasses import dataclass, field
 from .units import parse_length, UnitError
+from . import asbuilt
 
 class ModelError(ValueError):
     """Raised for input the engine refuses to draw (it never guesses)."""
@@ -73,6 +74,7 @@ class _P:
 
 def load_project(d):
     p = _P(d.get("default_unit"))
+    asbuilt.normalize_rows(d)
     meta = dict(d.get("project", {}))
     for k in ("name", "address", "client"):
         if not meta.get(k):
@@ -229,6 +231,7 @@ def load_project(d):
     b2 = baths[0] if baths else {"room": None, "fixtures": []}
     deck = lens("deck", ["width", "depth", "height", "cantilever", "post_spacing", "footing_dia", "footing_depth", "stair_width", "stair_offset"])
     roof = lens("roof", ["length", "width", "overhang"])
+    asbuilt.normalize(d, list(rooms.values()))
     proj = Project(meta, trade, list(rooms.values()), openings, removals, bearing, ext_t, int_t,
                    k2, b2, deck, roof, p.warnings, d, baths, shared_gap)
     return proj

@@ -1,7 +1,10 @@
 import os
 import tempfile
 
-os.environ["DATABASE_URL"] = "postgresql+psycopg://rebuilt:rebuilt@127.0.0.1:5432/rebuilt_test"
+# TEST_DATABASE_URL lets a machine without Postgres run the suite on a throwaway SQLite file.
+os.environ["DATABASE_URL"] = os.environ.get(
+    "TEST_DATABASE_URL", "postgresql+psycopg://rebuilt:rebuilt@127.0.0.1:5432/rebuilt_test"
+)
 os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="rd-api-")
 os.environ["JWT_SECRET"] = "test-secret"
 os.environ["DS_AI_OFF"] = "1"

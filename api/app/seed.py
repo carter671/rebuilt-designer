@@ -20,7 +20,7 @@ SAMPLES = (
 
 
 def _load(name):
-    with open(os.path.join(ROOT, "samples", name)) as handle:
+    with open(os.path.join(ROOT, "samples", name), encoding="utf-8") as handle:
         return json.load(handle)
 
 

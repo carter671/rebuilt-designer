@@ -166,9 +166,9 @@ def register(body: RegisterBody, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
     if not body.company.strip() or not body.name.strip():
         raise HTTPException(status_code=400, detail="Name and company are required")
-    with open(os.path.join(ROOT, "samples", "pricebook.example.json")) as handle:
+    with open(os.path.join(ROOT, "samples", "pricebook.example.json"), encoding="utf-8") as handle:
         remodel = json.load(handle)
-    with open(os.path.join(ROOT, "samples", "pricebook.house.EXAMPLE.json")) as handle:
+    with open(os.path.join(ROOT, "samples", "pricebook.house.EXAMPLE.json"), encoding="utf-8") as handle:
         house = json.load(handle)
     company = Company(
         name=body.company.strip(),
@@ -378,7 +378,7 @@ def templates(_user: User = Depends(current_user)):
 def template(name: str, _user: User = Depends(current_user)):
     if name not in TEMPLATES:
         raise HTTPException(status_code=404, detail="Unknown template")
-    with open(os.path.join(ROOT, "samples", name)) as handle:
+    with open(os.path.join(ROOT, "samples", name), encoding="utf-8") as handle:
         return json.load(handle)
 
 

@@ -23,6 +23,7 @@ import urllib.error
 import urllib.request
 from collections import Counter
 
+from . import asbuilt
 from .geometry import _piece_at, build_walls, room_edges
 from .model import ModelError, load_project, poly_area
 
@@ -80,6 +81,10 @@ def genome_to_project(doc, name=None, client=None):
     levels = _levels(present, elevations, storey_names)
     model = _skeleton(doc, room_rows, ext_t, int_t, levels, name=name, client=client)
     model["as_built"] = True
+    model["import_version"] = asbuilt.IMPORT_VERSION
+    # Genome +y runs from the Hocking Street face toward the pond, drawn downward
+    # (street and porch at the top, garage at the left). The plan and 3D keep that frame.
+    model["plan"] = {"y_down": True}
 
     kept = []
     for row in model["rooms"]:
@@ -158,6 +163,8 @@ def _room_row(space, elevations):
     row = {
         "id": sid,
         "name": name,
+        "label": asbuilt.short_label(sid, name),
+        "level": raw_storey,
         "ceiling": _in(ceiling),
         "use": use,
         "floor_level": "grade" if story == "1F" else "upper",
@@ -175,11 +182,7 @@ def _room_row(space, elevations):
     return row, poly_area(pts), notes
 
 
-def _use(name, usage):
-    text = f"{name} {usage or ''}".lower()
-    if "bedroom" in text and "closet" not in text:
-        return "bedroom"
-    return ""
+_use = asbuilt.room_use
 
 
 def _wall_thicknesses(elements, notes):
@@ -215,14 +218,20 @@ def _levels(present, elevations, storey_names):
             bed = elevations.get("2F")
             elevation = min(v for v in (add, bed) if v is not None) if (add is not None or bed is not None) else 0.0
             note = ""
+            sub = []
             if add is not None and bed is not None and abs(add - bed) > 0.2:
                 note = (
-                    f"Addition hall and master are at {add:.4f} in above the first floor; "
-                    f"the bedrooms are at {bed:.4f} in. Both are this story. "
-                    "Their footprints do not overlap, so one plan can show both, and the 3D view keeps the split."
+                    "Two floor heights on this story: the addition level (master suite, office, brick room, baths) "
+                    f"is {_ftin(add)} above the first floor and the main-block bedrooms are {_ftin(bed)}. "
+                    "Pick a level to see it alone with the other one faint. The 3D view keeps both heights."
                 )
+                sub = [
+                    {"id": "2FA", "name": f"Addition level +{_ftin(add)}", "elevation_in": round(add, 4)},
+                    {"id": "2F", "name": f"Bedroom level +{_ftin(bed)}", "elevation_in": round(bed, 4)},
+                ]
             name = "Second floor"
         else:
+            sub = []
             elevation = elevations.get(sid, 0.0)
             name = STORY_NAMES.get(sid) or storey_names.get(sid) or sid
             note = ""
@@ -231,13 +240,19 @@ def _levels(present, elevations, storey_names):
                     "Basement spaces are included. The genome has no basement wall elements, "
                     "so the walls are the project exterior thickness around those room outlines."
                 )
-        levels.append({
+        level = {
             "id": sid,
             "name": name,
             "elevation_in": round(elevation, 4),
             "note": note,
-        })
+        }
+        if sub:
+            level["sublevels"] = sub
+        levels.append(level)
     return levels
+
+
+_ftin = asbuilt.ftin
 
 
 def _skeleton(doc, rooms, ext_t, int_t, levels, name, client):
@@ -535,18 +550,21 @@ def _surveyed(doc, elevations, rooms):
         story = "2F" if raw in SECOND_STORY else raw
         base = elevations.get(raw, 0.0)
         if kind == "component":
+            # The genome placement point is the CENTER of the box. Designer stores the corner.
             at = (el.get("placement") or {}).get("at") or [0, 0]
             size = el.get("size") or {}
+            w = _qty(size.get("w"), 0) * IN_PER_M
+            d = _qty(size.get("d"), 0) * IN_PER_M
             components.append({
                 "id": el.get("id"),
                 "name": el.get("name") or el.get("id"),
                 "kind": el.get("kind") or "other",
                 "story": story,
-                "x": round(float(at[0]) * IN_PER_M, 3),
-                "y": round(float(at[1]) * IN_PER_M, 3),
-                "w": round(_qty((size.get("w") or {}).get("value") if isinstance(size.get("w"), dict) else size.get("w"), 0) * IN_PER_M, 3),
-                "d": round(_qty((size.get("d") or {}).get("value") if isinstance(size.get("d"), dict) else size.get("d"), 0) * IN_PER_M, 3),
-                "h": round(_qty((size.get("h") or {}).get("value") if isinstance(size.get("h"), dict) else size.get("h"), 0) * IN_PER_M, 3),
+                "x": round(float(at[0]) * IN_PER_M - w / 2, 3),
+                "y": round(float(at[1]) * IN_PER_M - d / 2, 3),
+                "w": round(w, 3),
+                "d": round(d, 3),
+                "h": round(_qty(size.get("h"), 0) * IN_PER_M, 3),
                 "z": round(base + _qty(((el.get("placement") or {}).get("z") or {}).get("value"), 0) * IN_PER_M, 3),
             })
         elif kind == "wall":
@@ -650,7 +668,9 @@ def _report(doc, model, notes, skipped, elements, ext_t, int_t):
         "Each roof is its own plane from its footprint, pitch, and plate. Edge roles pick the eave and the ridge.",
         "Slabs whose middle sits inside a room are that room's floor. Patio and portico slabs are drawn on their own.",
         "The genome has basement spaces, slabs, and stair treads, and no basement wall elements, so those walls use the exterior thickness.",
-        "The editor's north arrow is +y. In this genome +y runs from the Hocking Street face toward the pond, not from a compass.",
+        "In this genome +y runs from the Hocking Street face toward the pond. The plan draws +y downward, so the street "
+        "and porch are at the top and the north arrow points at Hocking St (a site-plan convention, not a compass bearing).",
+        "Surveyed boxes are placed by their center in the genome; Designer stores the corner.",
         "A void opening is a cased opening. Prices are the sample book and the quote stays a draft.",
         f"Wall thickness defaults: exterior {ext_t:.2f} in, interior {int_t:.2f} in, shared gap {SHARED_GAP:.0f} in. "
         f"Components in the genome: {dict(counts)}.",
@@ -849,7 +869,7 @@ def main(argv=None):
 
     model = None
     if args.genome:
-        with open(args.genome) as handle:
+        with open(args.genome, encoding="utf-8") as handle:
             doc = json.load(handle)
         model, report = genome_to_project(doc, name=args.name, client=args.client)
         print(
@@ -864,7 +884,7 @@ def main(argv=None):
         if model is not None and args.genome and not os.path.exists(path):
             loaded = model
         else:
-            with open(path) as handle:
+            with open(path, encoding="utf-8") as handle:
                 loaded = json.load(handle)
         if not args.email or not args.password:
             raise SystemExit("Set --email and --password (or DESIGNER_EMAIL and DESIGNER_PASSWORD) to load a project.")
@@ -881,7 +901,7 @@ def _write(path, model):
     folder = os.path.dirname(path)
     if folder:
         os.makedirs(folder, exist_ok=True)
-    with open(path, "w") as handle:
+    with open(path, "w", encoding="utf-8") as handle:
         json.dump(model, handle, indent=2)
         handle.write("\n")
 
