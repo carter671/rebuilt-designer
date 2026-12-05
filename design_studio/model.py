@@ -269,8 +269,8 @@ def _validate_poly(room):
         a, b = pts[i], pts[(i + 1) % n]
         if abs(a[0] - b[0]) > 1e-6 and abs(a[1] - b[1]) > 1e-6:
             raise ModelError(f"{room.id}: angled wall between corner {i+1} and {(i+1)%n+1}; only square (90 degree) corners are supported in v0.1")
-        if abs(a[0] - b[0]) + abs(a[1] - b[1]) < 6:
-            raise ModelError(f"{room.id}: wall segment {i+1} is under 6 inches; check the corner points")
+        if abs(a[0] - b[0]) + abs(a[1] - b[1]) < 2:
+            raise ModelError(f"{room.id}: wall segment {i+1} is under 2 inches; check the corner points")
     for i in range(n):
         for j in range(i + 2, n):
             if i == 0 and j == n - 1:

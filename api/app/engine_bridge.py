@@ -424,7 +424,51 @@ def geometry_view(result):
         "fixtures": fixtures,
         "removals": removals,
         "stories": _stories(project),
+        "components": _plan_components(project),
+        "slabs": _plan_slabs(project),
+        "roofs": _plan_roofs(project),
     }
+
+
+def _plan_components(project):
+    rows = []
+    for item in project.raw.get("components") or []:
+        rows.append({
+            "id": item.get("id"),
+            "name": item.get("name") or item.get("id"),
+            "kind": item.get("kind") or "other",
+            "story": item.get("story") or "",
+            "x": item.get("x"), "y": item.get("y"),
+            "w": item.get("w"), "d": item.get("d"),
+            "z": item.get("z"), "h": item.get("h"),
+        })
+    return rows
+
+
+def _plan_slabs(project):
+    rows = []
+    for slab in project.raw.get("slabs") or []:
+        rows.append({
+            "id": slab.get("id"),
+            "name": slab.get("name") or slab.get("id"),
+            "story": slab.get("story") or "",
+            "poly": slab.get("poly") or [],
+        })
+    return rows
+
+
+def _plan_roofs(project):
+    rows = []
+    for roof in project.raw.get("roofs") or []:
+        rows.append({
+            "id": roof.get("id"),
+            "name": roof.get("name") or roof.get("id"),
+            "story": roof.get("story") or "",
+            "form": roof.get("form"),
+            "pitch": roof.get("pitch"),
+            "footprint": roof.get("footprint") or [],
+        })
+    return rows
 
 
 def quote_public(cq):

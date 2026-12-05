@@ -19,7 +19,8 @@ COL = {"wall": (0.93, 0.92, 0.88), "ext": (0.86, 0.84, 0.80), "removed": (0.85, 
        "wire": (0.85, 0.10, 0.10), "fix": (0.97, 0.97, 0.97), "cold": (0.15, 0.40, 0.95), "hot": (0.95, 0.25, 0.20),
        "dwv": (0.35, 0.35, 0.35), "hvac": (0.55, 0.60, 0.65), "duct": (0.70, 0.75, 0.80), "reg": (0.25, 0.30, 0.35),
        "lvp": (0.72, 0.58, 0.42), "tile": (0.82, 0.84, 0.86), "cab": (0.12, 0.24, 0.42), "quartz": (0.94, 0.93, 0.90),
-       "splash": (0.80, 0.86, 0.90), "deck": (0.55, 0.42, 0.32), "guard": (0.15, 0.15, 0.15), "concrete": (0.66, 0.66, 0.64)}
+       "splash": (0.80, 0.86, 0.90), "deck": (0.55, 0.42, 0.32), "guard": (0.15, 0.15, 0.15), "concrete": (0.66, 0.66, 0.64),
+       "stair": (0.45, 0.32, 0.22), "screen": (0.62, 0.78, 0.74), "chimney": (0.42, 0.26, 0.22), "trim": (0.78, 0.76, 0.70)}
 
 # --------------------------------------------------------------------------- geometry helpers
 def box_tris(x0, y0, z0, x1, y1, z1):
@@ -77,6 +78,7 @@ def build(r):
     if p.rooms:
         _walls(m, p, pieces, ceil, remodel, C)
         _floors(m, p, C, remodel)
+        _fittings(m, p, C)
         _framing(m, p, pieces, ceil, remodel, C)
         _items(m, p, C)
         _mep(m, p, pieces, ceil, r, C, remodel)
@@ -110,9 +112,43 @@ def _opening_z(p, opening):
     sill = base + (opening.sill if opening.kind == "window" else 0.0)
     return sill, sill + opening.height
 
+def _piece_limits(p, pc, ceil, pieces):
+    """Wall top and bottom. Surveyed shell walls can run past the room ceiling (brick above a porch roof)."""
+    z0, z1 = _span(p, pc.refs, ceil)
+    match = None
+    for shell in p.raw.get("shell_walls") or []:
+        if shell.get("axis") != pc.axis:
+            continue
+        face = float(shell.get("face") or 0)
+        thick = float(shell.get("t") or 0)
+        if abs(face - pc.center) > max(pc.t, thick) / 2 + 3:
+            continue
+        if min(pc.hi, float(shell["hi"])) - max(pc.lo, float(shell["lo"])) < 12:
+            continue
+        if match is None or float(shell["z1"]) > float(match["z1"]):
+            match = shell
+    if match:
+        above = []
+        for other in pieces:
+            if other is pc or other.axis != pc.axis or abs(other.center - pc.center) > 4:
+                continue
+            if min(pc.hi, other.hi) - max(pc.lo, other.lo) < 12:
+                continue
+            other_z = min(_floor_z(p, ref[0]) for ref in other.refs)
+            if other_z > z0 + 12:
+                above.append(other_z)
+        cap = min(above) if above else float(match["z1"])
+        z0 = min(z0, float(match["z0"]))
+        z1 = max(z1, min(float(match["z1"]), cap))
+    for (opening, _lo, _hi) in pc.openings:
+        _sill, head = _opening_z(p, opening)
+        if head > z1:
+            z1 = head
+    return z0, z1
+
 def _walls(m, p, pieces, ceil, remodel, C):
     for pc in pieces:
-        z0, z1 = _span(p, pc.refs, ceil)
+        z0, z1 = _piece_limits(p, pc, ceil, pieces)
         H = z1 - z0
         a0, a1 = pc.lo - pc.ext_lo, pc.hi + pc.ext_hi
         c0, c1 = pc.center - pc.t / 2, pc.center + pc.t / 2
@@ -157,6 +193,56 @@ def _walls(m, p, pieces, ceil, remodel, C):
                 m.add("Architecture", "door", f"Door {fmt_ftin(o.width)} x {fmt_ftin(o.height)}" + (f" ({o.label})" if o.label else ""), COL["door"], t,
                       phase="new" if o.status == "new" else "existing", code=code, info={"room": o.room, "side": o.side, "lo": round(lo, 2), "hi": round(hi, 2)})
 
+def _poly_prism(poly, z0, z1):
+    """Extrude a room outline, notch and all. A rectangle's box is the same as the old floor plate."""
+    pts = [(float(x), float(y)) for x, y in poly]
+    if len(pts) < 3:
+        return []
+    area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
+    if area < 0:
+        pts.reverse()
+    ears = _ears(pts)
+    if not ears:
+        xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+        return box_tris(min(xs), min(ys), z0, max(xs), max(ys), z1)
+    out = []
+    for a, b, c in ears:
+        out.append([(a[0], a[1], z0), (b[0], b[1], z0), (c[0], c[1], z0)])
+        out.append([(a[0], a[1], z1), (c[0], c[1], z1), (b[0], b[1], z1)])
+    return out
+
+def _ears(pts):
+    idx = list(range(len(pts)))
+    out = []
+    guard = 0
+    while len(idx) > 3 and guard < 800:
+        guard += 1
+        n = len(idx)
+        clipped = False
+        for i in range(n):
+            i0, i1, i2 = idx[(i - 1) % n], idx[i], idx[(i + 1) % n]
+            a, b, c = pts[i0], pts[i1], pts[i2]
+            cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+            if cross <= 1e-4:
+                continue
+            if any(_in_tri(pts[idx[j]], a, b, c) for j in range(n) if idx[j] not in (i0, i1, i2)):
+                continue
+            out.append((a, b, c))
+            del idx[i]
+            clipped = True
+            break
+        if not clipped:
+            return []
+    if len(idx) == 3:
+        out.append((pts[idx[0]], pts[idx[1]], pts[idx[2]]))
+    return out
+
+def _in_tri(p, a, b, c):
+    def side(u, v, w):
+        return (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0])
+    d1, d2, d3 = side(a, b, p), side(b, c, p), side(c, a, p)
+    return (d1 > 1e-4 and d2 > 1e-4 and d3 > 1e-4) or (d1 < -1e-4 and d2 < -1e-4 and d3 < -1e-4)
+
 def _floors(m, p, C, remodel):
     wet = lambda rm: any(k in rm.name.lower() for k in ("bath", "laundry"))
     for rm in p.rooms:
@@ -166,12 +252,13 @@ def _floors(m, p, C, remodel):
         code = C("TILEFLR") if wet(rm) else C("FLOORLVP")
         if remodel and code is None: continue
         z = _floor_z(p, rm.id)
+        tris = _poly_prism(rm.poly, z, z + 0.5)
         m.add("Finishes", "floor", f"{rm.name} floor ({'tile' if wet(rm) else 'LVP'}), {poly_area(rm.poly)/144:.0f} sf", COL["tile" if wet(rm) else "lvp"],
-              box_tris(min(xs), min(ys), z, max(xs), max(ys), z + 0.5), code=code, info={"room": rm.id, "w": fmt_ftin(max(xs) - min(xs)), "d": fmt_ftin(max(ys) - min(ys)), "x0": min(xs), "y0": min(ys), "x1": max(xs), "y1": max(ys)})
+              tris, code=code, info={"room": rm.id, "w": fmt_ftin(max(xs) - min(xs)), "d": fmt_ftin(max(ys) - min(ys)), "x0": min(xs), "y0": min(ys), "x1": max(xs), "y1": max(ys)})
 
 def _framing(m, p, pieces, ceil, remodel, C):
     for pc in pieces:
-        z0, z1 = _span(p, pc.refs, ceil)
+        z0, z1 = _piece_limits(p, pc, ceil, pieces)
         H = z1 - z0
         a0, a1 = pc.lo - pc.ext_lo, pc.hi + pc.ext_hi
         sd = pc.t - 1.0                   # stud depth: wall less 1/2in drywall each face (2x4 = 3.5, 2x6 = 5.5)
@@ -378,6 +465,118 @@ def _mep(m, p, pieces, ceil, r, C, remodel):
             m.add("HVAC", "register", f"Existing floor register, {rm.name} (verify; relocate if under cabinets)", COL["reg"], box_tris((min(xs) + max(xs)) / 2 - 6, min(ys) + 30, z + 0.5, (min(xs) + max(xs)) / 2 + 6, min(ys) + 34, z + 1.2), phase="existing", code=None, schematic=True)
         m.issues.append("Existing HVAC isn't in the intake; registers are placeholders and nothing HVAC is in the quote.")
 
+def _fittings(m, p, C):
+    """Stairs, railings, posts, screens, chimneys, trim, fixtures and the other surveyed boxes."""
+    kind_color = {
+        "stair": "stair", "railing": "guard", "post": "trim", "screen": "screen",
+        "chimney": "chimney", "trim": "trim", "fixture": "fix", "equipment": "hvac",
+        "furnishing": "cab", "other": "beam",
+    }
+    for item in p.raw.get("components") or []:
+        color = COL[kind_color.get(item.get("kind"), "trim")]
+        x, y = float(item["x"]), float(item["y"])
+        w, d, h = float(item["w"]), float(item["d"]), float(item["h"])
+        z = float(item["z"])
+        if w < 0.2 or d < 0.2 or h < 0.2:
+            continue
+        m.add("Architecture", item.get("kind") or "component", item.get("name") or item.get("id") or "piece", color,
+              box_tris(x, y, z, x + w, y + d, z + h), phase="existing",
+              info={"id": item.get("id"), "kind": item.get("kind"), "story": item.get("story")})
+    for slab in p.raw.get("slabs") or []:
+        poly = slab.get("poly") or []
+        if len(poly) < 3:
+            continue
+        top = float(slab.get("z") or 0)
+        thick = float(slab.get("thickness") or 4)
+        m.add("Concrete", "slab", slab.get("name") or slab.get("id") or "slab", COL["concrete"],
+              _poly_prism(poly, top - thick, top), phase="existing",
+              info={"id": slab.get("id"), "story": slab.get("story")})
+
+def _explicit_roof_meshes(m, p, C):
+    for roof in p.raw.get("roofs") or []:
+        tris = _roof_plane(roof)
+        if not tris:
+            continue
+        pitch = roof.get("pitch")
+        m.add("Roofing", "roof", f"{roof.get('name') or roof.get('id')} ({pitch:g}:12 {roof.get('form')})", COL["roof"], tris,
+              code=C("SHINGLE"), info={"id": roof.get("id"), "pitch": f"{pitch:g}:12", "form": roof.get("form"), "plate": roof.get("plate_z")})
+
+def _roof_plane(roof):
+    fp = [(float(x), float(y)) for x, y in (roof.get("footprint") or [])]
+    if len(fp) < 3:
+        return []
+    area = sum(fp[i][0] * fp[(i + 1) % len(fp)][1] - fp[(i + 1) % len(fp)][0] * fp[i][1] for i in range(len(fp)))
+    roles = list(roof.get("edges") or [])
+    if area < 0:
+        fp = [fp[0]] + list(reversed(fp[1:]))
+        roles = ([roles[-1]] + list(reversed(roles[:-1]))) if roles else []
+    n = len(fp)
+    while len(roles) < n:
+        roles.append("")
+    ov = float(roof.get("overhang") or 0)
+    rake = float(roof.get("rake_overhang") or 0)
+    offsets = []
+    for role in roles[:n]:
+        if role == "eave":
+            offsets.append(ov)
+        elif role == "rake":
+            offsets.append(rake)
+        else:
+            offsets.append(0.0)
+    corners = _offset_polygon(fp, offsets)
+    pitch = float(roof.get("pitch") or 0) / 12
+    plate = float(roof.get("plate_z") or 0)
+    form = roof.get("form") or "gable"
+    eave_idxs = [i for i, role in enumerate(roles[:n]) if role in ("eave", "flush-eave")]
+    if form == "shed" or len(eave_idxs) < 2:
+        eave_i = roles[:n].index("eave") if "eave" in roles[:n] else 0
+        heights = [plate + _inward_dist(corners[i], fp[eave_i], fp[(eave_i + 1) % n], fp) * pitch for i in range(n)]
+    else:
+        heights = []
+        for point in corners:
+            dist = min(_inward_dist(point, fp[i], fp[(i + 1) % n], fp) for i in eave_idxs)
+            heights.append(plate + dist * pitch)
+    # two-sided fan from the first corner
+    tris = []
+    for i in range(1, n - 1):
+        a, b, c = 0, i, i + 1
+        pa = (corners[a][0], corners[a][1], heights[a])
+        pb = (corners[b][0], corners[b][1], heights[b])
+        pc = (corners[c][0], corners[c][1], heights[c])
+        tris.append((pa, pb, pc))
+        tris.append((pa, pc, pb))
+    return tris
+
+def _offset_polygon(pts, offsets):
+    n = len(pts)
+    lines = []
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dy) or 1
+        ox, oy = dy / length * offsets[i], -dx / length * offsets[i]
+        lines.append((a[0] + ox, a[1] + oy, dx, dy))
+    corners = []
+    for i in range(n):
+        corners.append(_line_intersect(lines[i], lines[(i + 1) % n], pts[(i + 1) % n]))
+    return corners
+
+def _line_intersect(line_a, line_b, fallback):
+    ax, ay, adx, ady = line_a
+    bx, by, bdx, bdy = line_b
+    det = adx * bdy - ady * bdx
+    if abs(det) < 1e-6:
+        return fallback
+    t = ((bx - ax) * bdy - (by - ay) * bdx) / det
+    return (ax + t * adx, ay + t * ady)
+
+def _inward_dist(point, a, b, poly):
+    """Signed distance from edge ab. Positive is toward the inside of a CCW polygon."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy) or 1
+    nx, ny = -dy / length, dx / length
+    return (point[0] - a[0]) * nx + (point[1] - a[1]) * ny
+
 def _house_extra(m, p, pieces, r, C):
     info = r["info"]; wall_h = info["wall_h"]
     from .house import outline
@@ -397,11 +596,14 @@ def _house_extra(m, p, pieces, r, C):
         m.add("Concrete", "slab", "4in garage slab (sloped to door)", COL["slab"], box_tris(g["x0"], y0, -4.5, x1, y1, -0.5), code=C("SLABG"))
     else:
         m.add("Concrete", "slab", "4in slab on vapor retarder (house + garage)", COL["slab"], box_tris(x0, y0, -4.5, x1, y1, -0.5), code=C("SLAB") or C("SLABH"))
-    # One gable. On a stacked house it sits on the highest ceiling so it clears the upper floor.
-    plate = wall_h
-    if any(getattr(rm, "story", "") for rm in p.rooms):
-        plate = max(_floor_z(p, rm.id) + rm.ceiling for rm in p.rooms)
-    _roof(m, p, info, plate, hx0, hy0, C)
+    # Surveyed planes replace the single gable. A house with no roof list keeps that gable.
+    if p.raw.get("roofs"):
+        _explicit_roof_meshes(m, p, C)
+    else:
+        plate = wall_h
+        if any(getattr(rm, "story", "") for rm in p.rooms):
+            plate = max(_floor_z(p, rm.id) + rm.ceiling for rm in p.rooms)
+        _roof(m, p, info, plate, hx0, hy0, C)
     if g:
         _garage_roof(m, g, wall_h, C)
     # flatwork: driveway in front of the overhead door (size from the site intake, EXAMPLE assumption)

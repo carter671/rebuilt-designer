@@ -17,12 +17,18 @@ function storyGeometry(geometry, storyId) {
   const sides = (geometry.sides || []).filter((side) => ids.has(side.room));
   const fixtures = (geometry.fixtures || []).filter((fixture) => ids.has(fixture.room));
   const removals = (geometry.removals || []).filter((removal) => ids.has(removal.room));
+  const components = (geometry.components || []).filter((item) => item.story === storyId);
+  const slabs = (geometry.slabs || []).filter((item) => item.story === storyId);
+  const roofs = (geometry.roofs || []).filter((item) => item.story === storyId);
   const points = [];
   rooms.forEach((room) => (room.poly || []).forEach((point) => points.push(point)));
   walls.forEach((wall) => {
     const [x0, y0, x1, y1] = wall.rect;
     points.push([x0, y0], [x1, y1]);
   });
+  components.forEach((item) => points.push([item.x, item.y], [item.x + item.w, item.y + item.d]));
+  slabs.forEach((slab) => (slab.poly || []).forEach((point) => points.push(point)));
+  roofs.forEach((roof) => (roof.footprint || []).forEach((point) => points.push(point)));
   if (!points.length) return geometry;
   const xs = points.map((point) => point[0]);
   const ys = points.map((point) => point[1]);
@@ -41,6 +47,9 @@ function storyGeometry(geometry, storyId) {
     sides,
     fixtures,
     removals,
+    components,
+    slabs,
+    roofs,
   };
 }
 

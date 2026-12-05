@@ -123,18 +123,54 @@ class GenomeImport(unittest.TestCase):
             counts[by[opening.room].story] = counts.get(by[opening.room].story, 0) + 1
         self.assertGreater(counts.get("1F", 0), 10)
         self.assertGreater(counts.get("2F", 0), 5)
+        self.assertEqual(len(project.openings), 63)
+        master_edges = []
         for room in project.rooms:
             n = len(room.poly)
             for i in range(n):
                 a, b = room.poly[i], room.poly[(i + 1) % n]
-                self.assertGreaterEqual(math.hypot(b[0] - a[0], b[1] - a[1]), 5.99, room.id)
+                length = math.hypot(b[0] - a[0], b[1] - a[1])
+                self.assertGreaterEqual(length, 1.99, room.id)
+                if room.id == "SP-MASTER" and length < 6:
+                    master_edges.append(length)
+        self.assertTrue(any(abs(edge - 3.59) < 0.05 for edge in master_edges), master_edges)
         for piece in result["pieces"]:
             piece_stories = {by[ref[0]].story for ref in piece.refs}
             self.assertEqual(len(piece_stories), 1)
         self.assertTrue(any(abs(piece.t - 5) < 0.3 for piece in result["pieces"] if not piece.exterior))
         self.assertTrue(any(piece.t > 9 for piece in result["pieces"] if not piece.exterior))
-        self.assertTrue(any("SP-MASTER" in note and "jog" in note for note in committed["import_notes"]["notes"]))
-        self.assertEqual(len(committed["import_notes"]["openings_skipped"]), 1)
+        self.assertEqual(committed["import_notes"]["openings_skipped"], [])
+        self.assertTrue(any(op["label"] == "O-MF-TR" for op in committed["openings"]))
+        self.assertEqual(sum(1 for item in committed["components"] if item["kind"] == "stair"), 43)
+        self.assertEqual({roof["id"] for roof in committed["roofs"]},
+                         {"R-A1P", "R-A1S", "R-A1S2", "R-BPORT", "R-FPORT", "R-GAR", "R-MAIN", "R-MID", "R-PORCH"})
+        self.assertEqual({slab["id"] for slab in committed["slabs"]}, {"S-BSM-A1", "S-BSM-ST", "S-FPORT", "S-PATIO"})
+        self.assertEqual(committed["house"]["garage"], "SP-GAR")
+        self.assertTrue(result["cq"].status.startswith("draft"))
+        client_text = " ".join(line.desc.lower() for line in result["cq"].lines)
+        for word in ("margin", "markup", "pm fee"):
+            self.assertNotIn(word, client_text)
+
+
+class SamplePrices(unittest.TestCase):
+    def test_existing_samples_price_the_same(self):
+        from design_studio.derive import derive
+        house_book = json.load(open(os.path.join(ROOT, "samples", "pricebook.house.EXAMPLE.json")))
+        book = json.load(open(os.path.join(ROOT, "samples", "pricebook.example.json")))
+        brand = json.load(open(os.path.join(ROOT, "samples", "contractor.sample.json")))
+        ranch = derive(json.load(open(os.path.join(ROOT, "samples", "house_ranch.json"))), house_book, brand=brand)
+        self.assertEqual(round(ranch["cq"].total), 360009)
+        self.assertEqual(ranch["cq"].status, "ready")
+        expected = {
+            "kitchen_wall_removal.json": 31063,
+            "bath.json": 9587,
+            "deck.json": 12956,
+            "roof.json": 9873,
+        }
+        for name, total in expected.items():
+            result = derive(json.load(open(os.path.join(ROOT, "samples", name))), book, brand=brand)
+            self.assertEqual(round(result["cq"].total), total, name)
+            self.assertEqual(result["cq"].status, "ready", name)
 
 
 class HockingApi(unittest.TestCase):

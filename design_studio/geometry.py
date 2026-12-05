@@ -182,11 +182,23 @@ def _map_openings(project, pieces):
         if o.kind == "window" and not p.exterior:
             raise ModelError(f"opening {i+1}: window on an interior wall ({o.room} {o.side})")
         for (_o, a, b) in p.openings:
-            if lo < b - TOL and hi > a + TOL:
+            if lo < b - TOL and hi > a + TOL and _vertical_overlap(o, _o):
                 raise ModelError(f"opening {i+1} overlaps another opening on wall {p.id}")
-        if o.kind == "window" and o.sill + o.height > (next(r for r in project.rooms if r.id == o.room).ceiling - 6):
+        room = next(r for r in project.rooms if r.id == o.room)
+        # An as-built record keeps the measured window even when the head is in the wall above the ceiling.
+        if o.kind == "window" and o.sill + o.height > room.ceiling - 6 and not project.raw.get("as_built"):
             raise ModelError(f"opening {i+1}: window head at {o.sill + o.height:.1f}in leaves under 6in to the ceiling for a header")
         p.openings.append((o, lo, hi))
+
+
+def _vertical_overlap(a, b):
+    """True when two openings occupy the same height. A transom above a window does not."""
+    def span(opening):
+        sill = opening.sill if opening.kind == "window" else 0.0
+        return sill, sill + opening.height
+    a0, a1 = span(a)
+    b0, b1 = span(b)
+    return a0 < b1 - TOL and b0 < a1 - TOL
 
 def _map_removals(project, pieces):
     for i, r in enumerate(project.removals):

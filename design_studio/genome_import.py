@@ -5,8 +5,9 @@ same footprint; rooms on one story may not. The 2F addition/master level and
 the 2F bedroom level are one second story at two floor heights, because their
 footprints do not overlap. Each room keeps its own floor_z.
 
-The house pricer is still the single-story exploratory one. This module does
-not change quantities. It only builds a project the editor can open.
+An as-built project keeps every surveyed box, roof plane, and slab the editor
+can draw. The sample price book still supplies the numbers, and the quote stays
+a draft. Houses with no story and no roof list price exactly as before.
 
     python -m design_studio.genome_import genome.json -o project.json
     python -m design_studio.genome_import --load project.json --base-url http://127.0.0.1:8000
@@ -26,7 +27,7 @@ from .geometry import _piece_at, build_walls, room_edges
 from .model import ModelError, load_project, poly_area
 
 IN_PER_M = 1000.0 / 25.4
-MIN_EDGE = 6.0
+MIN_EDGE = 2.0
 AXIS_TOL = 0.2
 FACE_TOL = 3.0
 # Partitions thicker than the default 8in (brick) still join. A gap past this
@@ -78,6 +79,7 @@ def genome_to_project(doc, name=None, client=None):
     present.sort(key=lambda sid: (STORY_ORDER.get(sid, 9), sid))
     levels = _levels(present, elevations, storey_names)
     model = _skeleton(doc, room_rows, ext_t, int_t, levels, name=name, client=client)
+    model["as_built"] = True
 
     kept = []
     for row in model["rooms"]:
@@ -98,6 +100,9 @@ def genome_to_project(doc, name=None, client=None):
     pieces = build_walls(loaded)
     placed, skipped = _place_openings(elements, loaded, pieces, notes)
     model["openings"] = placed
+    if any(room["id"] == "SP-GAR" for room in model["rooms"]):
+        model.setdefault("house", {})["garage"] = "SP-GAR"
+    model.update(_surveyed(doc, elevations, model["rooms"]))
     _confirm_openings(model, skipped, notes)
 
     report = _report(doc, model, notes, skipped, elements, ext_t, int_t)
@@ -410,16 +415,6 @@ def _one_opening(el, walls, rooms_by_story, pieces, accepted, notes):
             if attempt:
                 sill_rel = max(0.0, sill_rel)
             height_use = height
-            if kind == "window" and sill_rel + height_use > room.ceiling - 6:
-                height_use = room.ceiling - 6 - sill_rel
-                if height_use < 12:
-                    rejected.append("head")
-                    continue
-            elif kind != "window" and height_use > room.ceiling - 1:
-                height_use = room.ceiling - 1
-                if height_use < 12:
-                    rejected.append("head")
-                    continue
             for edge in room_edges(room):
                 if edge.axis != axis["axis"]:
                     continue
@@ -445,16 +440,17 @@ def _one_opening(el, walls, rooms_by_story, pieces, accepted, notes):
                 if kind == "window" and not piece.exterior:
                     rejected.append("interior")
                     continue
-                if any(pid == piece.id and lo < b - 0.05 and hi > a + 0.05 for pid, a, b in accepted):
+                sill_box = sill_rel if kind == "window" else 0.0
+                if any(pid == piece.id and lo < b - 0.05 and hi > a + 0.05 and _heights_overlap(sill_box, height, zs, zh)
+                       for pid, a, b, zs, zh in accepted):
                     rejected.append("overlaps")
                     continue
                 off = lo - edge.lo
-                # Prefer the story the wall was tagged with, then the closest sill to a normal one.
-                score = (attempt, face_error, abs(sill_rel - (36 if kind == "window" else 0)), -wide)
+                # A sill above this room's ceiling belongs on the floor above. Keep the measured height.
+                above = 1 if kind == "window" and sill_rel > room.ceiling else 0
+                score = (above, attempt, face_error, abs(sill_rel - (36 if kind == "window" else 0)), -wide)
                 if best is None or score < best[0]:
                     best = (score, room, edge, off, wide, piece, lo, hi, height_use, sill_rel, attempt)
-        if best is not None and best[0][0] == 0:
-            break
     if best is None:
         if "overlaps" in rejected and "head" not in rejected:
             return None, "overlaps another opening on the same wall; Designer cannot stack a transom above a door or window"
@@ -466,13 +462,8 @@ def _one_opening(el, walls, rooms_by_story, pieces, accepted, notes):
     _score, room, edge, off, wide, piece, lo, hi, height_use, sill = (
         best[0], best[1], best[2], best[3], best[4], best[5], best[6], best[7], best[8], best[9]
     )
-    if kind == "window" and height_use < height - 1:
-        notes.append(
-            f"{el.get('id')}: window height reduced from {height:.1f} in to {height_use:.1f} in "
-            "so the head stays 6 in below the ceiling"
-        )
     height = height_use
-    accepted.append((piece.id, lo, hi))
+    accepted.append((piece.id, lo, hi, sill if kind == "window" else 0.0, height))
     row = {
         "room": room.id,
         "side": edge.side,
@@ -486,6 +477,10 @@ def _one_opening(el, walls, rooms_by_story, pieces, accepted, notes):
         "swing": "in-left",
     }
     return row, ""
+
+
+def _heights_overlap(sill_a, height_a, sill_b, height_b):
+    return sill_a < sill_b + height_b - 0.5 and sill_b < sill_a + height_a - 0.5
 
 
 def _confirm_openings(model, skipped, notes):
@@ -526,6 +521,122 @@ def _along(axis, dist):
     return (axis["x1"] + (axis["x2"] - axis["x1"]) * t, axis["y1"] + (axis["y2"] - axis["y1"]) * t)
 
 
+def _surveyed(doc, elevations, rooms):
+    """Boxes, roof planes, slabs, and the real wall heights the room ceilings do not carry."""
+    elements = doc.get("elements") or {}
+    room_polys = {}
+    for room in rooms:
+        story = room.get("story") or ""
+        room_polys.setdefault(story, []).append(_room_poly(room))
+    components, shells, roofs, slabs = [], [], [], []
+    for el in elements.values():
+        kind = el.get("type")
+        raw = el.get("storey") or "1F"
+        story = "2F" if raw in SECOND_STORY else raw
+        base = elevations.get(raw, 0.0)
+        if kind == "component":
+            at = (el.get("placement") or {}).get("at") or [0, 0]
+            size = el.get("size") or {}
+            components.append({
+                "id": el.get("id"),
+                "name": el.get("name") or el.get("id"),
+                "kind": el.get("kind") or "other",
+                "story": story,
+                "x": round(float(at[0]) * IN_PER_M, 3),
+                "y": round(float(at[1]) * IN_PER_M, 3),
+                "w": round(_qty((size.get("w") or {}).get("value") if isinstance(size.get("w"), dict) else size.get("w"), 0) * IN_PER_M, 3),
+                "d": round(_qty((size.get("d") or {}).get("value") if isinstance(size.get("d"), dict) else size.get("d"), 0) * IN_PER_M, 3),
+                "h": round(_qty((size.get("h") or {}).get("value") if isinstance(size.get("h"), dict) else size.get("h"), 0) * IN_PER_M, 3),
+                "z": round(base + _qty(((el.get("placement") or {}).get("z") or {}).get("value"), 0) * IN_PER_M, 3),
+            })
+        elif kind == "wall":
+            axis = _wall_axis(el)
+            if not axis:
+                continue
+            height = _qty(el.get("height"), 0) * IN_PER_M
+            z0 = base + _qty(el.get("base_offset"), 0) * IN_PER_M
+            if axis["axis"] == "h":
+                face, lo, hi = axis["y1"], min(axis["x1"], axis["x2"]), max(axis["x1"], axis["x2"])
+            else:
+                face, lo, hi = axis["x1"], min(axis["y1"], axis["y2"]), max(axis["y1"], axis["y2"])
+            shells.append({
+                "id": el.get("id"),
+                "name": el.get("name") or el.get("id"),
+                "story": story,
+                "axis": axis["axis"],
+                "face": round(face, 3),
+                "lo": round(lo, 3),
+                "hi": round(hi, 3),
+                "t": round(_qty(el.get("thickness"), 0) * IN_PER_M, 3),
+                "z0": round(z0, 3),
+                "z1": round(z0 + height, 3),
+                "exterior": bool(el.get("exterior")),
+                "material": el.get("material") or "",
+            })
+        elif kind == "roof":
+            roofs.append({
+                "id": el.get("id"),
+                "name": el.get("name") or el.get("id"),
+                "story": story,
+                "form": el.get("form") or "gable",
+                "footprint": [[round(float(x) * IN_PER_M, 3), round(float(y) * IN_PER_M, 3)] for x, y in el.get("footprint") or []],
+                "edges": list(el.get("edge_roles") or []),
+                "pitch": round(_qty(el.get("pitch"), 0.5) * 12, 3),
+                "plate_z": round(_qty(el.get("plate_height"), 0) * IN_PER_M, 3),
+                "overhang": round(_qty(el.get("overhang"), 0) * IN_PER_M, 3),
+                "rake_overhang": round(_qty(el.get("rake_overhang"), 0) * IN_PER_M, 3),
+            })
+        elif kind == "slab":
+            poly = [[float(x) * IN_PER_M, float(y) * IN_PER_M] for x, y in el.get("boundary") or []]
+            if len(poly) < 3:
+                continue
+            xs = [p[0] for p in poly]; ys = [p[1] for p in poly]
+            rings = room_polys.get(story, [])
+            inside = 0
+            samples = 0
+            for i in range(6):
+                for j in range(6):
+                    x = min(xs) + (max(xs) - min(xs)) * (i + 0.5) / 6
+                    y = min(ys) + (max(ys) - min(ys)) * (j + 0.5) / 6
+                    samples += 1
+                    if any(_inside(x, y, ring) for ring in rings):
+                        inside += 1
+            # A floor slab under the rooms is already the room plate. Keep patio, portico, and other slabs outside the rooms.
+            if samples and inside / samples > 0.5:
+                continue
+            top = base + _qty(el.get("top_offset"), 0) * IN_PER_M
+            slabs.append({
+                "id": el.get("id"),
+                "name": el.get("name") or el.get("id"),
+                "story": story,
+                "poly": [[round(x, 3), round(y, 3)] for x, y in poly],
+                "z": round(top, 3),
+                "thickness": round(_qty(el.get("thickness"), 0.1) * IN_PER_M, 3),
+            })
+    return {"components": components, "shell_walls": shells, "roofs": roofs, "slabs": slabs}
+
+
+def _room_poly(room):
+    if "poly" in room:
+        return [(_num(x), _num(y)) for x, y in room["poly"]]
+    x0, y0 = _num(room["at"][0]), _num(room["at"][1])
+    w, d = _num(room["w"]), _num(room["d"])
+    return [(x0, y0), (x0 + w, y0), (x0 + w, y0 + d), (x0, y0 + d)]
+
+
+def _inside(x, y, poly):
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        if (y1 > y) != (y2 > y):
+            xi = x1 + (y - y1) * (x2 - x1) / ((y2 - y1) or 1e-9)
+            if x < xi:
+                inside = not inside
+    return inside
+
+
 def _report(doc, model, notes, skipped, elements, ext_t, int_t):
     counts = Counter()
     for el in elements.values():
@@ -533,19 +644,16 @@ def _report(doc, model, notes, skipped, elements, ext_t, int_t):
             counts[el.get("kind") or "component"] += 1
         elif el.get("type") in ("roof", "slab", "stair"):
             counts[el["type"]] += 1
-    roofs = [el.get("name") for el in elements.values() if el.get("type") == "roof"]
     standing = [
-        "Stairs, railings, posts, screens, chimneys, fixtures, trim, and equipment have no Designer object and were left out. "
-        f"Omitted components: {dict(counts)}.",
-        "Nine roof forms, where the genome has them, become one gable over the above-grade footprint. "
-        f"Pitch is the main-block pitch ({model['roof']['pitch']}:12) when that roof exists. "
-        "Individual plates, sheds, and porticos are not drawn. Roofs in this file: "
-        + "; ".join(roofs[:12]) + ("." if roofs else "none."),
-        "Slabs are not separate from the room floors. A patio or portico that is only a slab is not a room.",
+        "Surveyed boxes (stairs, treads, railings, posts, screens, chimneys, trim, fixtures, equipment) are axis-aligned. "
+        "The genome stores no rotation. z is the storey elevation plus the genome z.",
+        "Each roof is its own plane from its footprint, pitch, and plate. Edge roles pick the eave and the ridge.",
+        "Slabs whose middle sits inside a room are that room's floor. Patio and portico slabs are drawn on their own.",
+        "The genome has basement spaces, slabs, and stair treads, and no basement wall elements, so those walls use the exterior thickness.",
         "The editor's north arrow is +y. In this genome +y runs from the Hocking Street face toward the pond, not from a compass.",
-        "Void openings are cased openings. A window that lands on an interior wall is left out, because Designer refuses it.",
-        "The house quote still prices a single-story exploratory model. It is not an as-built estimate, and the garage is not split out as a wing.",
-        f"Wall thickness defaults: exterior {ext_t:.2f} in, interior {int_t:.2f} in, shared gap {SHARED_GAP:.0f} in.",
+        "A void opening is a cased opening. Prices are the sample book and the quote stays a draft.",
+        f"Wall thickness defaults: exterior {ext_t:.2f} in, interior {int_t:.2f} in, shared gap {SHARED_GAP:.0f} in. "
+        f"Components in the genome: {dict(counts)}.",
     ]
     by_story = Counter(room["story"] for room in model["rooms"])
     return {

@@ -36,6 +36,10 @@ def derive(project_dict, book, prev_book=None, providers=None, today=None, brand
     fails = [c for c in checks if c["level"] == "fail"]
     if fails and cq.status == "ready":
         cq.status = "draft: " + f"{len(fails)} design check(s) failing, first: " + fails[0]["text"]
+    if project.raw.get("as_built"):
+        checks.append({"level": "warn", "text": "As-built record. Prices are sample-book placeholders, not a bid.", "ref": "as-built"})
+        if cq.status == "ready":
+            cq.status = "draft: as-built record; prices are sample-book placeholders, not a bid"
     notes, flags, log = build_notes(project, T, checks, providers)
     return {"project": project, "pieces": pieces, "takeoff": T, "checks": checks, "scope": S, "info": info,
             "iq": iq, "cq": cq, "brand": brand, "notes": notes, "flags": flags, "ai_log": log, "ms": (time.perf_counter() - t0) * 1000}

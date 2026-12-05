@@ -171,6 +171,16 @@ export default function PlanCanvas({ geometry, tool, onCommit }) {
           <path d="M0 8 L8 0" stroke="#b5523a" strokeWidth="1" />
         </pattern>
       </defs>
+      {(geometry.slabs || []).map((slab) => (
+        <polygon
+          key={slab.id}
+          points={(slab.poly || []).map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}
+          fill="#d7c4a8"
+          stroke="#8a7355"
+          strokeWidth="1"
+          opacity="0.85"
+        />
+      ))}
       {(geometry.rooms || []).map((room) => (
         <polygon
           key={room.id}
@@ -223,6 +233,33 @@ export default function PlanCanvas({ geometry, tool, onCommit }) {
             if (fixture.kind === "island") begin(event, { kind: "island", x0: fixture.x, y0: fixture.y });
             else if (fixture.which) begin(event, { kind: "run", which: fixture.which, index: fixture.index, axis: fixture.axis, start: fixture.offset });
           }}
+        />
+      ))}
+      {(geometry.components || []).map((item) => (
+        <g key={item.id}>
+          <rect
+            x={X(item.x)}
+            y={Y(item.y + item.d)}
+            width={Math.max(1.5, item.w)}
+            height={Math.max(1.5, item.d)}
+            fill={item.kind === "stair" ? "#c4a574" : item.kind === "screen" ? "#b7d4cf" : item.kind === "chimney" ? "#a38478" : item.kind === "post" ? "#6d645c" : "#e4dccf"}
+            stroke={item.kind === "stair" ? "#6b4b2a" : "#8a8178"}
+            strokeWidth={item.kind === "trim" ? 0.4 : 0.8}
+            opacity={item.kind === "trim" ? 0.55 : 0.9}
+          />
+          {item.kind === "stair" ? (
+            <line x1={X(item.x)} y1={Y(item.y)} x2={X(item.x + item.w)} y2={Y(item.y + item.d)} stroke="#6b4b2a" strokeWidth="0.6" />
+          ) : null}
+        </g>
+      ))}
+      {(geometry.roofs || []).map((roof) => (
+        <polygon
+          key={roof.id}
+          points={(roof.footprint || []).map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}
+          fill="none"
+          stroke="#5c6b7a"
+          strokeWidth="1.2"
+          strokeDasharray="6 4"
         />
       ))}
       {(geometry.openings || []).map((opening) => opening.rect && (
