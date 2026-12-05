@@ -89,10 +89,29 @@ Off by default (`DS_AI_OFF=1`). The engine in `design_studio/notes.py` can call 
 ## Not built yet
 
 - Payments, deposits, and email delivery of the quote.
-- Additions, angled walls, second floors, 11x17 sheets.
+- Additions, angled walls, 11x17 sheets. A project can carry more than one story: the editor switches floors, and the 3D view stacks them. The house pricer still prices a single story.
 - DCA 6 beam and joist tables, and RCO header sizing. Those stay PE flags.
 - Laser or photo measure, and a diagonal check on field dimensions.
 - Supplier CSV import. The price book is edited in the company screen; every figure in the samples is still an example.
 - A separate whole-house editor. The ranch can be resized, but it is still the exploratory model described in `docs/prototype/FULL_HOUSE_RUN.md`.
 
 Do not deploy this from the repo as-is. It is a local app, the demo login is public in this README, and the JWT secret in `.env.example` is a placeholder.
+
+## Load the 111 E Hocking as-built
+
+`samples/111-e-hocking-asbuilt.json` is the Dec 4 as-built, converted from genome 0.2. A brand-new database gets it with the other samples. An existing database is left alone. To add it there, post it as a new project (this does not update or delete anything already saved):
+
+```bash
+python -m design_studio.genome_import --load samples/111-e-hocking-asbuilt.json \
+  --base-url http://127.0.0.1:8000 \
+  --email joel@joels.example --password demo1234
+```
+
+Open the printed `/projects/<id>` URL and use the floor buttons (Basement, First floor, Second floor). The same command works against a deployed instance: set `--base-url` to that instance's API and sign in as a user on it. It only creates a project. It does not write to any other project.
+
+To convert a genome file yourself:
+
+```bash
+python -m design_studio.genome_import path/to/model.genome.json -o project.json \
+  --name "Project name" --client "Client"
+```

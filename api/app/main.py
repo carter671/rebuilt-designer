@@ -83,6 +83,11 @@ class ProjectBody(BaseModel):
     model: dict
 
 
+class ImportBody(BaseModel):
+    model: dict | None = None
+    genome: dict | None = None
+
+
 class EditBody(BaseModel):
     ops: list
 
@@ -161,9 +166,9 @@ def register(body: RegisterBody, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
     if not body.company.strip() or not body.name.strip():
         raise HTTPException(status_code=400, detail="Name and company are required")
-    with open(os.path.join(ROOT, "samples", "pricebook.example.json")) as handle:
+    with open(os.path.join(ROOT, "samples", "pricebook.example.json"), encoding="utf-8") as handle:
         remodel = json.load(handle)
-    with open(os.path.join(ROOT, "samples", "pricebook.house.EXAMPLE.json")) as handle:
+    with open(os.path.join(ROOT, "samples", "pricebook.house.EXAMPLE.json"), encoding="utf-8") as handle:
         house = json.load(handle)
     company = Company(
         name=body.company.strip(),
@@ -373,7 +378,7 @@ def templates(_user: User = Depends(current_user)):
 def template(name: str, _user: User = Depends(current_user)):
     if name not in TEMPLATES:
         raise HTTPException(status_code=404, detail="Unknown template")
-    with open(os.path.join(ROOT, "samples", name)) as handle:
+    with open(os.path.join(ROOT, "samples", name), encoding="utf-8") as handle:
         return json.load(handle)
 
 
@@ -389,10 +394,10 @@ def list_projects(user: User = Depends(current_user), db: Session = Depends(get_
     return [project_card(row) for row in rows]
 
 
-@app.post("/api/projects")
-def create_project(body: ProjectBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    result = run_derive(user.company, body.model)
-    project = Project(company_id=user.company_id, created_by=user.id, model=body.model)
+def _insert_project(user, model, db):
+    """Insert one new project row. Callers never update an existing row from here."""
+    result = run_derive(user.company, model)
+    project = Project(company_id=user.company_id, created_by=user.id, model=model)
     from .engine_bridge import apply_result
     apply_result(project, result)
     db.add(project)
@@ -401,6 +406,26 @@ def create_project(body: ProjectBody, user: User = Depends(current_user), db: Se
     view = contractor_view(user.company, project, result)
     db.commit()
     return view
+
+
+@app.post("/api/projects")
+def create_project(body: ProjectBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return _insert_project(user, body.model, db)
+
+
+@app.post("/api/projects/import")
+def import_project(body: ImportBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Create a project from a genome 0.2 file or a Designer model. Always a new row."""
+    if body.genome is not None and body.model is not None:
+        raise HTTPException(status_code=400, detail="Send a genome or a Designer model, not both")
+    if body.genome is not None:
+        from design_studio.genome_import import genome_to_project
+        model, _report = genome_to_project(body.genome)
+    elif body.model is not None:
+        model = body.model
+    else:
+        raise HTTPException(status_code=400, detail="Send a genome or a Designer model")
+    return _insert_project(user, model, db)
 
 
 @app.get("/api/projects/{project_id}")

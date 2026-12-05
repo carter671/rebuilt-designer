@@ -10,6 +10,7 @@ from .model import poly_area
 from .units import fmt_ftin
 from .items import fixture_rects
 from .geometry import side_interval
+from .asbuilt import plan_y_down
 
 TRADES = ["Architecture", "Framing", "Concrete", "Roofing", "Electrical", "Plumbing", "HVAC", "Finishes"]
 SCHEMATIC = "Schematic design intent only: not engineered or sized; final routing by the licensed trade."
@@ -19,7 +20,8 @@ COL = {"wall": (0.93, 0.92, 0.88), "ext": (0.86, 0.84, 0.80), "removed": (0.85, 
        "wire": (0.85, 0.10, 0.10), "fix": (0.97, 0.97, 0.97), "cold": (0.15, 0.40, 0.95), "hot": (0.95, 0.25, 0.20),
        "dwv": (0.35, 0.35, 0.35), "hvac": (0.55, 0.60, 0.65), "duct": (0.70, 0.75, 0.80), "reg": (0.25, 0.30, 0.35),
        "lvp": (0.72, 0.58, 0.42), "tile": (0.82, 0.84, 0.86), "cab": (0.12, 0.24, 0.42), "quartz": (0.94, 0.93, 0.90),
-       "splash": (0.80, 0.86, 0.90), "deck": (0.55, 0.42, 0.32), "guard": (0.15, 0.15, 0.15), "concrete": (0.66, 0.66, 0.64)}
+       "splash": (0.80, 0.86, 0.90), "deck": (0.55, 0.42, 0.32), "guard": (0.15, 0.15, 0.15), "concrete": (0.66, 0.66, 0.64),
+       "stair": (0.45, 0.32, 0.22), "screen": (0.62, 0.78, 0.74), "chimney": (0.42, 0.26, 0.22), "trim": (0.78, 0.76, 0.70)}
 
 # --------------------------------------------------------------------------- geometry helpers
 def box_tris(x0, y0, z0, x1, y1, z1):
@@ -53,6 +55,7 @@ def _norm(a):
 class Model3D:
     def __init__(self, name):
         self.name = name; self.elements = []; self.issues = []
+        self.y_down = False   # plan +y drawn downward (genome as-builts): the GLB mirrors to match the plan
     def add(self, trade, typ, name, color, tris=None, lines=None, code=None, phase="new", info=None, schematic=False, opacity=1.0):
         e = {"id": f"E{len(self.elements)+1}", "trade": trade, "type": typ, "name": name, "code": code, "phase": phase,
              "color": color, "tris": tris or [], "lines": lines or [], "info": info or {}, "schematic": schematic, "opacity": opacity}
@@ -67,13 +70,18 @@ class Model3D:
 def build(r):
     p = r["project"]; pieces = r["pieces"]; codes = {t["code"] for t in r["takeoff"] if t["qty"]}
     m = Model3D(p.meta["name"])
+    m.y_down = plan_y_down(p.raw)
     C = lambda code: code if code in codes else None
     remodel = p.trade in ("kitchen", "bath")
+    # A story id means the rooms are stacked: each keeps its own ceiling and floor height.
+    # Projects with no story (the ranch, a kitchen) keep the single wall height they had.
+    multi = any(getattr(rm, "story", "") for rm in p.rooms)
     wall_h = r["info"].get("wall_h") if p.trade == "house" else None
-    ceil = {rm.id: (wall_h or rm.ceiling) for rm in p.rooms}
+    ceil = {rm.id: (rm.ceiling if multi else (wall_h or rm.ceiling)) for rm in p.rooms}
     if p.rooms:
         _walls(m, p, pieces, ceil, remodel, C)
         _floors(m, p, C, remodel)
+        _fittings(m, p, C)
         _framing(m, p, pieces, ceil, remodel, C)
         _items(m, p, C)
         _mep(m, p, pieces, ceil, r, C, remodel)
@@ -86,9 +94,65 @@ def build(r):
     m.issues += _issues(p, r)
     return m
 
+def _floor_z(p, rid):
+    for rm in p.rooms:
+        if rm.id == rid:
+            return float(getattr(rm, "floor_z", 0.0) or 0.0)
+    return 0.0
+
+def _span(p, refs, ceil):
+    """Absolute z of a wall: from the lowest finish floor it touches to the highest ceiling."""
+    ids = [rf[0] for rf in refs]
+    z0 = min(_floor_z(p, rid) for rid in ids)
+    z1 = max(_floor_z(p, rid) + float(ceil[rid]) for rid in ids)
+    if z1 < z0 + 1:
+        z1 = z0 + 1
+    return z0, z1
+
+def _opening_z(p, opening):
+    """Sill and head in absolute inches. A door sill is the finish floor of its room."""
+    base = _floor_z(p, opening.room)
+    sill = base + (opening.sill if opening.kind == "window" else 0.0)
+    return sill, sill + opening.height
+
+def _piece_limits(p, pc, ceil, pieces):
+    """Wall top and bottom. Surveyed shell walls can run past the room ceiling (brick above a porch roof)."""
+    z0, z1 = _span(p, pc.refs, ceil)
+    match = None
+    for shell in p.raw.get("shell_walls") or []:
+        if shell.get("axis") != pc.axis:
+            continue
+        face = float(shell.get("face") or 0)
+        thick = float(shell.get("t") or 0)
+        if abs(face - pc.center) > max(pc.t, thick) / 2 + 3:
+            continue
+        if min(pc.hi, float(shell["hi"])) - max(pc.lo, float(shell["lo"])) < 12:
+            continue
+        if match is None or float(shell["z1"]) > float(match["z1"]):
+            match = shell
+    if match:
+        above = []
+        for other in pieces:
+            if other is pc or other.axis != pc.axis or abs(other.center - pc.center) > 4:
+                continue
+            if min(pc.hi, other.hi) - max(pc.lo, other.lo) < 12:
+                continue
+            other_z = min(_floor_z(p, ref[0]) for ref in other.refs)
+            if other_z > z0 + 12:
+                above.append(other_z)
+        cap = min(above) if above else float(match["z1"])
+        z0 = min(z0, float(match["z0"]))
+        z1 = max(z1, min(float(match["z1"]), cap))
+    for (opening, _lo, _hi) in pc.openings:
+        _sill, head = _opening_z(p, opening)
+        if head > z1:
+            z1 = head
+    return z0, z1
+
 def _walls(m, p, pieces, ceil, remodel, C):
     for pc in pieces:
-        H = max(ceil[rf[0]] for rf in pc.refs)
+        z0, z1 = _piece_limits(p, pc, ceil, pieces)
+        H = z1 - z0
         a0, a1 = pc.lo - pc.ext_lo, pc.hi + pc.ext_hi
         c0, c1 = pc.center - pc.t / 2, pc.center + pc.t / 2
         cuts = sorted([(lo, hi, o) for (o, lo, hi) in pc.openings], key=lambda q: q[0])
@@ -100,15 +164,13 @@ def _walls(m, p, pieces, ceil, remodel, C):
         for u0, u1 in zip(edges, edges[1:]):
             mid = (u0 + u1) / 2
             if any(lo - 0.01 <= mid <= hi + 0.01 for (lo, hi) in rem):
-                ghost += R(u0, u1, 0, H); continue
+                ghost += R(u0, u1, z0, z1); continue
             op = next((o for (lo, hi, o) in cuts if lo - 0.01 <= mid <= hi + 0.01), None)
-            if op is None: tris += R(u0, u1, 0, H)
+            if op is None: tris += R(u0, u1, z0, z1)
             else:
-                sill = op.sill if op.kind == "window" else 0
-                if sill > 0: tris += R(u0, u1, 0, sill)
-                if op.kind != "cased" or True:
-                    head = sill + op.height
-                    if head < H: tris += R(u0, u1, head, H)
+                sill, head = _opening_z(p, op)
+                if sill > z0 + 0.01: tris += R(u0, u1, z0, sill)
+                if head < z1 - 0.01: tris += R(u0, u1, head, z1)
         kind = "exterior" if pc.exterior else "interior"
         m.add("Architecture", "wall", f"Wall {pc.id} ({kind}, {fmt_ftin(pc.t)} thick, {fmt_ftin(H)} high)", COL["ext" if pc.exterior else "wall"], tris,
               phase="existing" if remodel else "new", info={"wall": pc.id, "length": fmt_ftin(a1 - a0), "thickness": fmt_ftin(pc.t), "height": fmt_ftin(H), "bearing": pc.bearing},
@@ -118,20 +180,71 @@ def _walls(m, p, pieces, ceil, remodel, C):
             m.add("Architecture", "wall-removed", f"Wall {pc.id}: {fmt_ftin(span)} to remove (bearing: {pc.bearing})", COL["removed"], ghost,
                   phase="removed", info={"wall": pc.id, "removed": fmt_ftin(span)}, code=C("DEMOWALL"))
         for (lo, hi, o) in cuts:
-            sill = o.sill if o.kind == "window" else 0
+            sill, head = _opening_z(p, o)
             mid_c = pc.center
             if o.kind == "window":
-                t = box_tris(lo, mid_c - 0.5, sill, hi, mid_c + 0.5, sill + o.height) if pc.axis == "h" else box_tris(mid_c - 0.5, lo, sill, mid_c + 0.5, hi, sill + o.height)
+                t = box_tris(lo, mid_c - 0.5, sill, hi, mid_c + 0.5, head) if pc.axis == "h" else box_tris(mid_c - 0.5, lo, sill, mid_c + 0.5, hi, head)
                 m.add("Architecture", "window", f"Window {fmt_ftin(o.width)} x {fmt_ftin(o.height)}, sill {fmt_ftin(sill)}" + (f" ({o.label})" if o.label else ""), COL["glass"], t,
                       phase="new" if o.status == "new" else "existing", code=C("WIN"), opacity=0.45, info={"room": o.room, "side": o.side, "offset": fmt_ftin(o.offset), "lo": round(lo, 2), "hi": round(hi, 2)})
             elif o.kind == "door":
-                t = box_tris(lo, mid_c - 0.9, 0, hi, mid_c + 0.9, o.height) if pc.axis == "h" else box_tris(mid_c - 0.9, lo, 0, mid_c + 0.9, hi, o.height)
+                base = _floor_z(p, o.room)
+                t = box_tris(lo, mid_c - 0.9, base, hi, mid_c + 0.9, base + o.height) if pc.axis == "h" else box_tris(mid_c - 0.9, lo, base, mid_c + 0.9, hi, base + o.height)
                 gid = (p.raw.get("house") or {}).get("garage") if p.trade == "house" else None
                 if o.width >= 120: code = C("OHDOOR")
                 elif pc.exterior: code = C("EXTDOOR") or (C("PATIO") if o.width >= 60 else C("GARSVC") if gid and o.room == gid else C("ENTRY"))
                 else: code = (C("FIREDOOR") if "garage" in (o.label or "").lower() else None) or C("INTDOOR")
                 m.add("Architecture", "door", f"Door {fmt_ftin(o.width)} x {fmt_ftin(o.height)}" + (f" ({o.label})" if o.label else ""), COL["door"], t,
                       phase="new" if o.status == "new" else "existing", code=code, info={"room": o.room, "side": o.side, "lo": round(lo, 2), "hi": round(hi, 2)})
+
+def _poly_prism(poly, z0, z1):
+    """Extrude a room outline, notch and all. A rectangle's box is the same as the old floor plate."""
+    pts = [(float(x), float(y)) for x, y in poly]
+    if len(pts) < 3:
+        return []
+    area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
+    if area < 0:
+        pts.reverse()
+    ears = _ears(pts)
+    if not ears:
+        xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+        return box_tris(min(xs), min(ys), z0, max(xs), max(ys), z1)
+    out = []
+    for a, b, c in ears:
+        out.append([(a[0], a[1], z0), (b[0], b[1], z0), (c[0], c[1], z0)])
+        out.append([(a[0], a[1], z1), (c[0], c[1], z1), (b[0], b[1], z1)])
+    return out
+
+def _ears(pts):
+    idx = list(range(len(pts)))
+    out = []
+    guard = 0
+    while len(idx) > 3 and guard < 800:
+        guard += 1
+        n = len(idx)
+        clipped = False
+        for i in range(n):
+            i0, i1, i2 = idx[(i - 1) % n], idx[i], idx[(i + 1) % n]
+            a, b, c = pts[i0], pts[i1], pts[i2]
+            cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+            if cross <= 1e-4:
+                continue
+            if any(_in_tri(pts[idx[j]], a, b, c) for j in range(n) if idx[j] not in (i0, i1, i2)):
+                continue
+            out.append((a, b, c))
+            del idx[i]
+            clipped = True
+            break
+        if not clipped:
+            return []
+    if len(idx) == 3:
+        out.append((pts[idx[0]], pts[idx[1]], pts[idx[2]]))
+    return out
+
+def _in_tri(p, a, b, c):
+    def side(u, v, w):
+        return (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0])
+    d1, d2, d3 = side(a, b, p), side(b, c, p), side(c, a, p)
+    return (d1 > 1e-4 and d2 > 1e-4 and d3 > 1e-4) or (d1 < -1e-4 and d2 < -1e-4 and d3 < -1e-4)
 
 def _floors(m, p, C, remodel):
     wet = lambda rm: any(k in rm.name.lower() for k in ("bath", "laundry"))
@@ -141,31 +254,34 @@ def _floors(m, p, C, remodel):
             continue
         code = C("TILEFLR") if wet(rm) else C("FLOORLVP")
         if remodel and code is None: continue
+        z = _floor_z(p, rm.id)
+        tris = _poly_prism(rm.poly, z, z + 0.5)
         m.add("Finishes", "floor", f"{rm.name} floor ({'tile' if wet(rm) else 'LVP'}), {poly_area(rm.poly)/144:.0f} sf", COL["tile" if wet(rm) else "lvp"],
-              box_tris(min(xs), min(ys), 0, max(xs), max(ys), 0.5), code=code, info={"room": rm.id, "w": fmt_ftin(max(xs) - min(xs)), "d": fmt_ftin(max(ys) - min(ys)), "x0": min(xs), "y0": min(ys), "x1": max(xs), "y1": max(ys)})
+              tris, code=code, info={"room": rm.id, "w": fmt_ftin(max(xs) - min(xs)), "d": fmt_ftin(max(ys) - min(ys)), "x0": min(xs), "y0": min(ys), "x1": max(xs), "y1": max(ys)})
 
 def _framing(m, p, pieces, ceil, remodel, C):
     for pc in pieces:
-        H = max(ceil[rf[0]] for rf in pc.refs)
+        z0, z1 = _piece_limits(p, pc, ceil, pieces)
+        H = z1 - z0
         a0, a1 = pc.lo - pc.ext_lo, pc.hi + pc.ext_hi
         sd = pc.t - 1.0                   # stud depth: wall less 1/2in drywall each face (2x4 = 3.5, 2x6 = 5.5)
         c0 = pc.center - sd / 2; c1 = pc.center + sd / 2
         B = lambda u0, u1, z0, z1: box_tris(u0, c0, z0, u1, c1, z1) if pc.axis == "h" else box_tris(c0, u0, z0, c1, u1, z1)
         rem = list(pc.removed); cuts = [(lo, hi, o) for (o, lo, hi) in pc.openings]
         tris, rtris, hdr = [], [], []
-        tris += B(a0, a1, 0, 1.5) + B(a0, a1, H - 3, H)          # bottom plate, double top plate
+        tris += B(a0, a1, z0, z0 + 1.5) + B(a0, a1, z1 - 3, z1)          # bottom plate, double top plate
         n = 0; u = a0
         while u <= a1 - 1.5 + 0.01:
             mid = u + 0.75
-            if any(lo - 0.01 <= mid <= hi + 0.01 for lo, hi in rem): rtris += B(u, u + 1.5, 1.5, H - 3)
-            elif not any(lo - 1.5 < mid < hi + 1.5 for lo, hi, _o in cuts): tris += B(u, u + 1.5, 1.5, H - 3); n += 1
+            if any(lo - 0.01 <= mid <= hi + 0.01 for lo, hi in rem): rtris += B(u, u + 1.5, z0 + 1.5, z1 - 3)
+            elif not any(lo - 1.5 < mid < hi + 1.5 for lo, hi, _o in cuts): tris += B(u, u + 1.5, z0 + 1.5, z1 - 3); n += 1
             u += 16
-        tris += B(a1 - 1.5, a1, 1.5, H - 3); n += 1
+        tris += B(a1 - 1.5, a1, z0 + 1.5, z1 - 3); n += 1
         for lo, hi, o in cuts:
-            head = (o.sill if o.kind == "window" else 0) + o.height
-            tris += B(lo - 3, lo - 1.5, 1.5, H - 3) + B(hi + 1.5, hi + 3, 1.5, H - 3)          # king studs
-            tris += B(lo - 1.5, lo, 1.5, head) + B(hi, hi + 1.5, 1.5, head)                    # jack studs
-            if o.kind == "window": tris += B(lo, hi, o.sill - 1.5, o.sill)                     # rough sill
+            sill, head = _opening_z(p, o)
+            tris += B(lo - 3, lo - 1.5, z0 + 1.5, z1 - 3) + B(hi + 1.5, hi + 3, z0 + 1.5, z1 - 3)          # king studs
+            tris += B(lo - 1.5, lo, z0 + 1.5, head) + B(hi, hi + 1.5, z0 + 1.5, head)                    # jack studs
+            if o.kind == "window": tris += B(lo, hi, sill - 1.5, sill)                     # rough sill
             hdr += B(lo - 1.5, hi + 1.5, head, head + 11.25)
             n += 4
         m.add("Framing", "wall-framing", f"Wall {pc.id} framing: 2x{6 if pc.t > 5.5 else 4} studs @ 16\" o.c., plates", COL["stud"], tris,
@@ -348,8 +464,121 @@ def _mep(m, p, pieces, ceil, r, C, remodel):
     else:
         for rm in p.rooms:
             xs = [q[0] for q in rm.poly]; ys = [q[1] for q in rm.poly]
-            m.add("HVAC", "register", f"Existing floor register, {rm.name} (verify; relocate if under cabinets)", COL["reg"], box_tris((min(xs) + max(xs)) / 2 - 6, min(ys) + 30, 0.5, (min(xs) + max(xs)) / 2 + 6, min(ys) + 34, 1.2), phase="existing", code=None, schematic=True)
+            z = _floor_z(p, rm.id)
+            m.add("HVAC", "register", f"Existing floor register, {rm.name} (verify; relocate if under cabinets)", COL["reg"], box_tris((min(xs) + max(xs)) / 2 - 6, min(ys) + 30, z + 0.5, (min(xs) + max(xs)) / 2 + 6, min(ys) + 34, z + 1.2), phase="existing", code=None, schematic=True)
         m.issues.append("Existing HVAC isn't in the intake; registers are placeholders and nothing HVAC is in the quote.")
+
+def _fittings(m, p, C):
+    """Stairs, railings, posts, screens, chimneys, trim, fixtures and the other surveyed boxes."""
+    kind_color = {
+        "stair": "stair", "railing": "guard", "post": "trim", "screen": "screen",
+        "chimney": "chimney", "trim": "trim", "fixture": "fix", "equipment": "hvac",
+        "furnishing": "cab", "other": "beam",
+    }
+    for item in p.raw.get("components") or []:
+        color = COL[kind_color.get(item.get("kind"), "trim")]
+        x, y = float(item["x"]), float(item["y"])
+        w, d, h = float(item["w"]), float(item["d"]), float(item["h"])
+        z = float(item["z"])
+        if w < 0.2 or d < 0.2 or h < 0.2:
+            continue
+        m.add("Architecture", item.get("kind") or "component", item.get("name") or item.get("id") or "piece", color,
+              box_tris(x, y, z, x + w, y + d, z + h), phase="existing",
+              info={"id": item.get("id"), "kind": item.get("kind"), "story": item.get("story")})
+    for slab in p.raw.get("slabs") or []:
+        poly = slab.get("poly") or []
+        if len(poly) < 3:
+            continue
+        top = float(slab.get("z") or 0)
+        thick = float(slab.get("thickness") or 4)
+        m.add("Concrete", "slab", slab.get("name") or slab.get("id") or "slab", COL["concrete"],
+              _poly_prism(poly, top - thick, top), phase="existing",
+              info={"id": slab.get("id"), "story": slab.get("story")})
+
+def _explicit_roof_meshes(m, p, C):
+    for roof in p.raw.get("roofs") or []:
+        tris = _roof_plane(roof)
+        if not tris:
+            continue
+        pitch = roof.get("pitch")
+        m.add("Roofing", "roof", f"{roof.get('name') or roof.get('id')} ({pitch:g}:12 {roof.get('form')})", COL["roof"], tris,
+              code=C("SHINGLE"), info={"id": roof.get("id"), "pitch": f"{pitch:g}:12", "form": roof.get("form"), "plate": roof.get("plate_z")})
+
+def _roof_plane(roof):
+    fp = [(float(x), float(y)) for x, y in (roof.get("footprint") or [])]
+    if len(fp) < 3:
+        return []
+    area = sum(fp[i][0] * fp[(i + 1) % len(fp)][1] - fp[(i + 1) % len(fp)][0] * fp[i][1] for i in range(len(fp)))
+    roles = list(roof.get("edges") or [])
+    if area < 0:
+        fp = [fp[0]] + list(reversed(fp[1:]))
+        roles = ([roles[-1]] + list(reversed(roles[:-1]))) if roles else []
+    n = len(fp)
+    while len(roles) < n:
+        roles.append("")
+    ov = float(roof.get("overhang") or 0)
+    rake = float(roof.get("rake_overhang") or 0)
+    offsets = []
+    for role in roles[:n]:
+        if role == "eave":
+            offsets.append(ov)
+        elif role == "rake":
+            offsets.append(rake)
+        else:
+            offsets.append(0.0)
+    corners = _offset_polygon(fp, offsets)
+    pitch = float(roof.get("pitch") or 0) / 12
+    plate = float(roof.get("plate_z") or 0)
+    form = roof.get("form") or "gable"
+    eave_idxs = [i for i, role in enumerate(roles[:n]) if role in ("eave", "flush-eave")]
+    if form == "shed" or len(eave_idxs) < 2:
+        eave_i = roles[:n].index("eave") if "eave" in roles[:n] else 0
+        heights = [plate + _inward_dist(corners[i], fp[eave_i], fp[(eave_i + 1) % n], fp) * pitch for i in range(n)]
+    else:
+        heights = []
+        for point in corners:
+            dist = min(_inward_dist(point, fp[i], fp[(i + 1) % n], fp) for i in eave_idxs)
+            heights.append(plate + dist * pitch)
+    # two-sided fan from the first corner
+    tris = []
+    for i in range(1, n - 1):
+        a, b, c = 0, i, i + 1
+        pa = (corners[a][0], corners[a][1], heights[a])
+        pb = (corners[b][0], corners[b][1], heights[b])
+        pc = (corners[c][0], corners[c][1], heights[c])
+        tris.append((pa, pb, pc))
+        tris.append((pa, pc, pb))
+    return tris
+
+def _offset_polygon(pts, offsets):
+    n = len(pts)
+    lines = []
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dy) or 1
+        ox, oy = dy / length * offsets[i], -dx / length * offsets[i]
+        lines.append((a[0] + ox, a[1] + oy, dx, dy))
+    corners = []
+    for i in range(n):
+        corners.append(_line_intersect(lines[i], lines[(i + 1) % n], pts[(i + 1) % n]))
+    return corners
+
+def _line_intersect(line_a, line_b, fallback):
+    ax, ay, adx, ady = line_a
+    bx, by, bdx, bdy = line_b
+    det = adx * bdy - ady * bdx
+    if abs(det) < 1e-6:
+        return fallback
+    t = ((bx - ax) * bdy - (by - ay) * bdx) / det
+    return (ax + t * adx, ay + t * ady)
+
+def _inward_dist(point, a, b, poly):
+    """Signed distance from edge ab. Positive is toward the inside of a CCW polygon."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy) or 1
+    nx, ny = -dy / length, dx / length
+    return (point[0] - a[0]) * nx + (point[1] - a[1]) * ny
 
 def _house_extra(m, p, pieces, r, C):
     info = r["info"]; wall_h = info["wall_h"]
@@ -370,7 +599,14 @@ def _house_extra(m, p, pieces, r, C):
         m.add("Concrete", "slab", "4in garage slab (sloped to door)", COL["slab"], box_tris(g["x0"], y0, -4.5, x1, y1, -0.5), code=C("SLABG"))
     else:
         m.add("Concrete", "slab", "4in slab on vapor retarder (house + garage)", COL["slab"], box_tris(x0, y0, -4.5, x1, y1, -0.5), code=C("SLAB") or C("SLABH"))
-    _roof(m, p, info, wall_h, hx0, hy0, C)
+    # Surveyed planes replace the single gable. A house with no roof list keeps that gable.
+    if p.raw.get("roofs"):
+        _explicit_roof_meshes(m, p, C)
+    else:
+        plate = wall_h
+        if any(getattr(rm, "story", "") for rm in p.rooms):
+            plate = max(_floor_z(p, rm.id) + rm.ceiling for rm in p.rooms)
+        _roof(m, p, info, plate, hx0, hy0, C)
     if g:
         _garage_roof(m, g, wall_h, C)
     # flatwork: driveway in front of the overhead door (size from the site intake, EXAMPLE assumption)
@@ -494,8 +730,8 @@ def _issues(p, r):
     return out
 
 # --------------------------------------------------------------------------- export
-def _to_gl(pt):    # inches, z-up -> metres, y-up
-    return (pt[0] * 0.0254, pt[2] * 0.0254, -pt[1] * 0.0254)
+def _to_gl(pt, y_down=False):    # inches, z-up -> metres, y-up
+    return (pt[0] * 0.0254, pt[2] * 0.0254, (pt[1] if y_down else -pt[1]) * 0.0254)
 
 def to_glb(m, path):
     bin_ = bytearray(); bviews, accs, meshes, nodes, mats = [], [], [], [], []
@@ -522,7 +758,8 @@ def to_glb(m, path):
         if e["tris"]:
             pos, nor = [], []
             for t in e["tris"]:
-                a, b, c = [_to_gl(q) for q in t]
+                a, b, c = [_to_gl(q, m.y_down) for q in t]
+                if m.y_down: b, c = c, b   # a mirror flips the winding; keep normals facing out
                 n = _norm(_cross(tuple(b[i] - a[i] for i in range(3)), tuple(c[i] - a[i] for i in range(3))))
                 if n == (0.0, 0.0, 0.0) or any(math.isnan(x) for x in n): n = (0.0, 1.0, 0.0)
                 for q in (a, b, c): pos += q; nor += n
@@ -530,7 +767,7 @@ def to_glb(m, path):
         if e["lines"]:
             pos = []
             for ln in e["lines"]:
-                for a, b in zip(ln, ln[1:]): pos += _to_gl(a) + _to_gl(b)
+                for a, b in zip(ln, ln[1:]): pos += _to_gl(a, m.y_down) + _to_gl(b, m.y_down)
             prims.append({"attributes": {"POSITION": add_acc(pos, 3, 34962)}, "mode": 1, "material": mat(e["color"], 1.0)})
         if not prims: continue
         meshes.append({"name": e["name"], "primitives": prims})
@@ -559,12 +796,13 @@ def to_obj(m, path):
         for t in e["tris"]:
             for q in t: lines.append(f"v {q[0]:.3f} {q[1]:.3f} {q[2]:.3f}")
             lines.append(f"f {vi} {vi+1} {vi+2}"); vi += 3
-    open(path, "w").write("\n".join(lines) + "\n"); open(path[:-4] + ".mtl", "w").write("\n".join(mtl) + "\n")
+    with open(path, "w", encoding="utf-8") as f: f.write("\n".join(lines) + "\n")
+    with open(path[:-4] + ".mtl", "w", encoding="utf-8") as f: f.write("\n".join(mtl) + "\n")
     return path
 
 def elements_csv(m, path):
     import csv
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f); w.writerow(["id", "trade", "type", "name", "quote_code", "phase", "schematic", "info"])
         for e in m.elements: w.writerow([e["id"], e["trade"], e["type"], e["name"], e["code"] or "", e["phase"], "yes" if e["schematic"] else "", json.dumps(e["info"])])
     return path
@@ -575,12 +813,14 @@ VIEWER_LIBS = ["build/three.min.js", "examples/js/controls/OrbitControls.js", "e
 def write_viewer(m, glb_path, html_path, three_dir=None):
     import os
     three_dir = three_dir or os.path.join(os.path.dirname(__file__), "..", "tools3d", "node_modules", "three")
-    libs = "\n".join(f"<script>/* three.js r147 (MIT) {l} */\n{open(os.path.join(three_dir, l)).read()}\n</script>" for l in VIEWER_LIBS)
-    glb64 = base64.b64encode(open(glb_path, "rb").read()).decode()
+    def _read(path, mode="r"):
+        with open(path, mode, **({} if "b" in mode else {"encoding": "utf-8"})) as f: return f.read()
+    libs = "\n".join(f"<script>/* three.js r147 (MIT) {l} */\n{_read(os.path.join(three_dir, l))}\n</script>" for l in VIEWER_LIBS)
+    glb64 = base64.b64encode(_read(glb_path, "rb")).decode()
     trades = [t for t in TRADES if any(e["trade"] == t for e in m.elements)]
     meta = {"name": m.name, "issues": m.issues, "trades": trades, "schematic": SCHEMATIC if any(e["schematic"] and e["trade"] in ("Electrical", "Plumbing", "HVAC") for e in m.elements) else ""}
     html = VIEWER_HTML.replace("/*LIBS*/", libs).replace("__GLB__", glb64).replace("__META__", json.dumps(meta))
-    open(html_path, "w").write(html)
+    with open(html_path, "w", encoding="utf-8") as f: f.write(html)
     return html_path
 
 VIEWER_HTML = r"""<!doctype html><html><head><meta charset="utf-8"><title>Rebuilt Designer 3D</title>

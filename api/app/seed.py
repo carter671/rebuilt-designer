@@ -15,11 +15,12 @@ SAMPLES = (
     "deck.json",
     "roof.json",
     "house_ranch.json",
+    "111-e-hocking-asbuilt.json",
 )
 
 
 def _load(name):
-    with open(os.path.join(ROOT, "samples", name)) as handle:
+    with open(os.path.join(ROOT, "samples", name), encoding="utf-8") as handle:
         return json.load(handle)
 
 

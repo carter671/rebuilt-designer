@@ -10,8 +10,8 @@ from .quotes_pdf import client_text
 from .model import ModelError
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-BOOK = json.load(open(os.path.join(ROOT, "samples", "pricebook.example.json")))
-BRAND = json.load(open(os.path.join(ROOT, "samples", "contractor.sample.json")))
+BOOK = json.load(open(os.path.join(ROOT, "samples", "pricebook.example.json"), encoding="utf-8"))
+BRAND = json.load(open(os.path.join(ROOT, "samples", "contractor.sample.json"), encoding="utf-8"))
 
 PAGE = """<!doctype html><meta charset=utf-8><title>Rebuilt Designer - live editor</title>
 <style>body{font:13px system-ui;margin:0;display:grid;grid-template-columns:380px 1fr 380px;height:100vh}
@@ -44,7 +44,7 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/sample/"):
             name = os.path.basename(self.path[8:])
             p = os.path.join(ROOT, "samples", name)
-            if os.path.exists(p): return self._send(200, open(p).read(), "application/json")
+            if os.path.exists(p): return self._send(200, open(p, encoding="utf-8").read(), "application/json")
         self._send(404, "not found", "text/plain")
     def do_POST(self):
         try:

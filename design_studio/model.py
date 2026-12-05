@@ -1,6 +1,8 @@
 """Intake -> validated Project model. Every length is converted to inches here."""
+import math
 from dataclasses import dataclass, field
 from .units import parse_length, UnitError
+from . import asbuilt
 
 class ModelError(ValueError):
     """Raised for input the engine refuses to draw (it never guesses)."""
@@ -34,6 +36,8 @@ class Room:
     use: str = ""
     floor_level: str = "upper"   # 'grade' if floor within 44in of grade (egress)
     sides: dict = field(default_factory=dict)   # side name -> edge index
+    story: str = ""             # empty: one plan. Rooms on different stories may overlap in plan.
+    floor_z: float = 0.0        # finish floor, inches above the project's z=0. May be negative.
 
 @dataclass
 class Project:
@@ -52,6 +56,7 @@ class Project:
     warnings: list
     raw: dict
     baths: list = field(default_factory=list)   # every bath (house can have several); .bath is baths[0]
+    shared_gap: float = 8.0     # faces farther apart than this are two walls, not one partition
 
 class _P:
     def __init__(self, unit):
@@ -69,6 +74,7 @@ class _P:
 
 def load_project(d):
     p = _P(d.get("default_unit"))
+    asbuilt.normalize_rows(d)
     meta = dict(d.get("project", {}))
     for k in ("name", "address", "client"):
         if not meta.get(k):
@@ -85,6 +91,11 @@ def load_project(d):
     int_t = p.L(walls.get("int_thickness", "4.5in"), "walls.int_thickness")
     if not (2 <= int_t <= 12 and 3 <= ext_t <= 18):
         raise ModelError("wall thickness out of range (interior 2-12in, exterior 3-18in)")
+    shared_gap = 8.0
+    if walls.get("shared_gap") not in (None, ""):
+        shared_gap = p.L(walls.get("shared_gap"), "walls.shared_gap")
+        if not (8.0 - 1e-6 <= shared_gap <= 24.0):
+            raise ModelError("walls.shared_gap must be between 8 and 24 inches")
 
     rooms = {}
     pending = list(d.get("rooms", []))
@@ -131,6 +142,8 @@ def load_project(d):
             pts = [(x0, y0), (x0 + w, y0), (x0 + w, y0 + dd), (x0, y0 + dd)]
             sides = {"S": 0, "E": 1, "N": 2, "W": 3}
         room = Room(rid, r.get("name", rid), pts, ceiling, r.get("use", ""), r.get("floor_level", "upper"), sides)
+        room.story = str(r.get("story") or "")
+        room.floor_z = _floor_z(r.get("floor_z", 0), f"{rid}.floor_z")
         _validate_poly(room)
         rooms[rid] = room
     _check_overlaps(list(rooms.values()))
@@ -218,9 +231,29 @@ def load_project(d):
     b2 = baths[0] if baths else {"room": None, "fixtures": []}
     deck = lens("deck", ["width", "depth", "height", "cantilever", "post_spacing", "footing_dia", "footing_depth", "stair_width", "stair_offset"])
     roof = lens("roof", ["length", "width", "overhang"])
+    asbuilt.normalize(d, list(rooms.values()))
     proj = Project(meta, trade, list(rooms.values()), openings, removals, bearing, ext_t, int_t,
-                   k2, b2, deck, roof, p.warnings, d, baths)
+                   k2, b2, deck, roof, p.warnings, d, baths, shared_gap)
     return proj
+
+def _floor_z(value, field):
+    """Finish-floor height in inches. Unlike other lengths, this may be negative (a basement)."""
+    if value is None or value == "":
+        return 0.0
+    if isinstance(value, (int, float)):
+        if math.isnan(value) or math.isinf(value):
+            raise ModelError(f"{field}: not a number")
+        return float(value)
+    text = str(value).strip()
+    sign = 1.0
+    if text.startswith("-"):
+        sign = -1.0
+        text = text[1:].strip()
+    try:
+        inches, _warnings = parse_length(text, "in", field)
+    except UnitError as exc:
+        raise ModelError(str(exc))
+    return sign * inches
 
 def _validate_poly(room):
     pts = room.poly
@@ -239,8 +272,8 @@ def _validate_poly(room):
         a, b = pts[i], pts[(i + 1) % n]
         if abs(a[0] - b[0]) > 1e-6 and abs(a[1] - b[1]) > 1e-6:
             raise ModelError(f"{room.id}: angled wall between corner {i+1} and {(i+1)%n+1}; only square (90 degree) corners are supported in v0.1")
-        if abs(a[0] - b[0]) + abs(a[1] - b[1]) < 6:
-            raise ModelError(f"{room.id}: wall segment {i+1} is under 6 inches; check the corner points")
+        if abs(a[0] - b[0]) + abs(a[1] - b[1]) < 2:
+            raise ModelError(f"{room.id}: wall segment {i+1} is under 2 inches; check the corner points")
     for i in range(n):
         for j in range(i + 2, n):
             if i == 0 and j == n - 1:
@@ -284,6 +317,8 @@ def point_in_poly(x, y, pts):
 def _check_overlaps(rooms):
     for i, a in enumerate(rooms):
         for b in rooms[i + 1:]:
+            if a.story != b.story:
+                continue
             # sample: any vertex strictly inside the other, or edge crossings
             for (x, y) in a.poly:
                 if point_in_poly(x, y, b.poly) and not _on_boundary(x, y, b.poly):

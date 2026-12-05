@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas as rl
+from design_studio import asbuilt
 from design_studio.derive import derive, drawing_pdf, sheet_list
 from design_studio.geometry import room_edges, side_interval
 from design_studio.model import ModelError
@@ -200,6 +201,53 @@ def _bounds(points, pad=36):
     return {"minx": min(xs) - pad, "miny": min(ys) - pad, "maxx": max(xs) + pad, "maxy": max(ys) + pad}
 
 
+def _stories(project):
+    """Floors the editor can switch. Empty when every room is on the one default plan."""
+    if not any(getattr(room, "story", "") for room in project.rooms):
+        return []
+    levels = project.raw.get("levels") or []
+    meta = {str(item.get("id")): item for item in levels if isinstance(item, dict)}
+    order = []
+    for room in project.rooms:
+        if room.story not in order:
+            order.append(room.story)
+    out = []
+    for sid in order:
+        info = meta.get(sid, {})
+        rooms = [room for room in project.rooms if room.story == sid]
+        elevation = info.get("elevation_in")
+        if elevation is None and rooms:
+            elevation = min(room.floor_z for room in rooms)
+        out.append({
+            "id": sid,
+            "name": info.get("name") or sid or "Floor",
+            "elevation": elevation,
+            "note": info.get("note") or "",
+            "rooms": len(rooms),
+            "sublevels": _sublevels(info, rooms),
+        })
+    return out
+
+
+def _sublevels(info, rooms):
+    """Floor heights inside one story (the Hocking 2F addition and bedroom levels). Empty when there is one."""
+    exact = {}
+    for room in rooms:
+        exact.setdefault(round(room.floor_z, 1), room.floor_z)
+    heights = sorted(exact)
+    if len(heights) < 2:
+        return []
+    named = [row for row in info.get("sublevels") or [] if isinstance(row, dict)]
+    out = []
+    for z in heights:
+        match = min(named, key=lambda row: abs(float(row.get("elevation_in") or 0) - z)) if named else None
+        if match is not None and abs(float(match.get("elevation_in") or 0) - z) <= 1.0:
+            out.append({"id": str(match.get("id")), "name": match.get("name") or str(match.get("id")), "floor_z": z})
+        else:
+            out.append({"id": f"z{z:g}", "name": f"Level +{asbuilt.ftin(exact[z])}", "floor_z": z})
+    return out
+
+
 def geometry_view(result):
     project = result["project"]
     if project.trade == "deck":
@@ -211,6 +259,7 @@ def geometry_view(result):
             "deck": {"width": width, "depth": depth, "height": project.deck.get("height") or 0},
             "roof": None,
             "rooms": [], "walls": [], "sides": [], "openings": [], "fixtures": [], "removals": [],
+            "stories": [],
         }
     if project.trade == "roof" and not project.rooms:
         length = project.roof.get("length") or 0
@@ -227,10 +276,12 @@ def geometry_view(result):
             },
             "deck": None,
             "rooms": [], "walls": [], "sides": [], "openings": [], "fixtures": [], "removals": [],
+            "stories": [],
         }
 
     points = []
     rooms = []
+    story_of = {room.id: room.story for room in project.rooms}
     raw_rooms = {room.get("id"): room for room in project.raw.get("rooms", [])}
     for room in project.rooms:
         xs = [q[0] for q in room.poly]
@@ -240,12 +291,15 @@ def geometry_view(result):
         rooms.append({
             "id": room.id,
             "name": room.name,
+            "label": raw.get("label") or room.name,
             "poly": [[round(x, 2), round(y, 2)] for x, y in room.poly],
             "minx": min(xs), "miny": min(ys), "maxx": max(xs), "maxy": max(ys),
             "w": round(max(xs) - min(xs), 2),
             "d": round(max(ys) - min(ys), 2),
             "attach": raw.get("attach"),
             "rectangular": "w" in raw and "d" in raw,
+            "story": room.story,
+            "floor_z": round(room.floor_z, 4),
         })
 
     walls = []
@@ -260,6 +314,7 @@ def geometry_view(result):
             "length": round(piece.length, 2),
             "axis": piece.axis,
             "refs": [[a, b] for a, b, *_rest in piece.refs],
+            "story": story_of.get(piece.refs[0][0], "") if piece.refs else "",
         })
 
     openings = []
@@ -277,6 +332,7 @@ def geometry_view(result):
             "offset": round(opening.offset, 2),
             "width": round(opening.width, 2),
             "rect": rect,
+            "story": story_of.get(opening.room, ""),
         })
 
     sides = []
@@ -378,6 +434,7 @@ def geometry_view(result):
         })
     if not points:
         points = [(0, 0), (120, 96)]
+    components = _plan_components(project)
     return {
         "trade": project.trade,
         "bounds": _bounds(points),
@@ -389,7 +446,93 @@ def geometry_view(result):
         "openings": openings,
         "fixtures": fixtures,
         "removals": removals,
+        "stories": _stories(project),
+        "components": components,
+        "stair_runs": _stair_runs(components),
+        "slabs": _plan_slabs(project),
+        "roofs": _plan_roofs(project),
+        "y_down": asbuilt.plan_y_down(project.raw),
+        "layers": _plan_layers(project.raw, components),
     }
+
+
+def _plan_layers(raw, components):
+    """Toggleable plan layers, only the ones this project has. Rooms, walls and openings are always drawn."""
+    configured = ((raw.get("plan") or {}).get("layers")) or asbuilt.LAYERS
+    used = {item.get("layer") for item in components}
+    if raw.get("slabs"):
+        used.add("slabs")
+    if raw.get("roofs"):
+        used.add("roofs")
+    return [dict(row) for row in configured if row.get("id") in used]
+
+
+def _plan_components(project):
+    rows = []
+    for item in project.raw.get("components") or []:
+        rows.append({
+            "id": item.get("id"),
+            "name": item.get("name") or item.get("id"),
+            "kind": item.get("kind") or "other",
+            "story": item.get("plan_story") or item.get("story") or "",
+            "layer": item.get("layer") or asbuilt.KIND_LAYER.get(item.get("kind") or "other", "overhead"),
+            "x": item.get("x"), "y": item.get("y"),
+            "w": item.get("w"), "d": item.get("d"),
+            "z": item.get("z"), "h": item.get("h"),
+        })
+    return rows
+
+
+_STEP_RE = re.compile(r"\d+$")
+
+
+def _stair_runs(components):
+    """One walking line per stair (treads that share an id stem), drawn from the lowest tread up."""
+    groups = {}
+    for item in components:
+        if item.get("layer") != "stairs" or item.get("x") is None:
+            continue
+        stem = _STEP_RE.sub("", str(item.get("id") or ""))
+        groups.setdefault((stem, item.get("story")), []).append(item)
+    runs = []
+    for (stem, story), items in groups.items():
+        if len(items) < 2:
+            continue
+        items.sort(key=lambda it: (float(it.get("z") or 0) + float(it.get("h") or 0), str(it.get("id"))))
+        points = [
+            [round(float(it["x"]) + float(it["w"]) / 2, 2), round(float(it["y"]) + float(it["d"]) / 2, 2)]
+            for it in items
+        ]
+        runs.append({"id": stem, "story": story, "points": points, "treads": len(items)})
+    return runs
+
+
+def _plan_slabs(project):
+    rows = []
+    for slab in project.raw.get("slabs") or []:
+        rows.append({
+            "id": slab.get("id"),
+            "name": slab.get("name") or slab.get("id"),
+            "story": slab.get("story") or "",
+            "layer": slab.get("layer") or "slabs",
+            "poly": slab.get("poly") or [],
+        })
+    return rows
+
+
+def _plan_roofs(project):
+    rows = []
+    for roof in project.raw.get("roofs") or []:
+        rows.append({
+            "id": roof.get("id"),
+            "name": roof.get("name") or roof.get("id"),
+            "story": roof.get("story") or "",
+            "layer": roof.get("layer") or "roofs",
+            "form": roof.get("form"),
+            "pitch": roof.get("pitch"),
+            "footprint": roof.get("footprint") or [],
+        })
+    return rows
 
 
 def quote_public(cq):
@@ -702,7 +845,7 @@ def _append_acceptance(path, project, result):
 
 
 def _takeoff_csv(result, path):
-    with open(path, "w", newline="") as handle:
+    with open(path, "w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow(["code", "description", "qty", "unit", "how_measured"])
         for row in result["takeoff"]:

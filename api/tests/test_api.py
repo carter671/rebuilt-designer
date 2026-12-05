@@ -102,3 +102,31 @@ def test_bad_edit_is_refused(client, auth):
     assert refused.status_code == 422
     still = client.get(f"/api/projects/{project_id}", headers=auth).json()
     assert still["geometry"]["deck"]["width"] == created["geometry"]["deck"]["width"]
+
+
+def test_import_genome_creates_a_new_project_and_leaves_the_others(client, auth):
+    from tests.test_genome_import import tiny_genome
+
+    before = client.get("/api/projects", headers=auth).json()
+    before_ids = {row["id"] for row in before}
+    hocking = next(row for row in before if row["name"] == "111 E Hocking as-built Dec 4")
+    kitchen = next(row for row in before if row["trade"] == "kitchen")
+    both = client.post("/api/projects/import", headers=auth, json={"genome": tiny_genome(), "model": {"trade": "house"}})
+    assert both.status_code == 400
+    created = client.post("/api/projects/import", headers=auth, json={"genome": tiny_genome()})
+    assert created.status_code == 200, created.text
+    body = created.json()
+    assert body["project"]["id"] not in before_ids
+    assert {item["id"] for item in body["geometry"]["stories"]} == {"1F", "2F"}
+    assert {room["story"] for room in body["geometry"]["rooms"]} == {"1F", "2F"}
+    again = client.post("/api/projects/import", headers=auth, json={"genome": tiny_genome()})
+    assert again.status_code == 200
+    assert again.json()["project"]["id"] != body["project"]["id"]
+    saved = client.get(f"/api/projects/{hocking['id']}", headers=auth).json()
+    assert saved["project"]["name"] == "111 E Hocking as-built Dec 4"
+    assert {item["id"] for item in saved["geometry"]["stories"]} == {"BSM", "1F", "2F"}
+    names = {room["name"] for room in saved["geometry"]["rooms"]}
+    assert "Green parlor" in names and "Master bedroom" in names
+    untouched = client.get(f"/api/projects/{kitchen['id']}", headers=auth).json()
+    assert untouched["project"]["trade"] == "kitchen"
+    assert untouched["geometry"]["stories"] == []

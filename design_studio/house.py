@@ -42,6 +42,72 @@ def egress_ok(o, grade=True):
     net = (o.width - 4) * (o.height / 2 - 3) / 144
     return net >= (5.0 if grade else 5.7) and o.sill <= 44 and o.width - 4 >= 20 and o.height / 2 - 3 >= 24, net
 
+def _explicit_roofs(project):
+    """Surveyed roof planes, folded into the same rinfo keys a single gable uses.
+
+    The sample price book prices these codes. The numbers are still placeholders.
+    """
+    roofs = project.raw.get("roofs") or []
+    roof_sf = eave = rake = ridge = gable_sf = 0.0
+    pitches = []
+    for roof in roofs:
+        pitch = float(roof.get("pitch") or 6)
+        pitches.append(pitch)
+        fp = roof.get("footprint") or []
+        n = len(fp)
+        if n < 3:
+            continue
+        area = abs(sum(fp[i][0] * fp[(i + 1) % n][1] - fp[(i + 1) % n][0] * fp[i][1] for i in range(n))) / 2
+        factor = math.sqrt(1 + (pitch / 12) ** 2)
+        roles = roof.get("edges") or []
+        ov = float(roof.get("overhang") or 0)
+        rake_ov = float(roof.get("rake_overhang") or 0)
+        extra = perim_eave = perim_rake = 0.0
+        eave_edges = []
+        for i in range(n):
+            a, b = fp[i], fp[(i + 1) % n]
+            length = math.hypot(b[0] - a[0], b[1] - a[1])
+            role = roles[i] if i < len(roles) else ""
+            if role in ("eave", "flush-eave"):
+                perim_eave += length
+                if role == "eave":
+                    extra += length * ov
+                eave_edges.append((a, b, length))
+            elif role == "rake":
+                perim_rake += length
+                extra += length * rake_ov
+        roof_sf += (area + extra) / 144 * factor
+        eave += perim_eave / 12
+        rake += perim_rake / 12
+        if (roof.get("form") or "gable") == "gable" and eave_edges:
+            ridge += sum(edge[2] for edge in eave_edges) / len(eave_edges)
+            span = _span_across(fp, eave_edges[0])
+            rise = (span / 2 if len(eave_edges) >= 2 else span) * pitch / 12
+            gable_sf += span * rise / 144
+    sq = roof_sf / 100
+    low = min(pitches) if pitches else 0
+    T = [tk("SHINGLE", f"Architectural shingles on {len(roofs)} surveyed planes incl. 10% waste", sq * 1.10, "sq", f"{roof_sf:.0f} sf x 1.10 / 100"),
+         tk("UNDERLAY", "Synthetic underlayment", roof_sf / 1000, "roll", "10 sq rolls"),
+         tk("ICE", "Ice and water shield at eaves", eave * 3 / 200, "roll", "eaves x 3 ft / 200 sf rolls"),
+         tk("DRIP", "Drip edge", eave + rake, "lf", "eaves + rakes"),
+         tk("STARTER", "Starter strip", eave + rake, "lf", "eaves + rakes"),
+         tk("RIDGECAP", "Ridge cap", ridge / 12, "lf", "gable ridges"),
+         tk("RIDGEVENT", "Ridge vent", ridge / 12, "lf", "gable ridges")]
+    note = f"{len(roofs)} roof planes from the survey"
+    if low and low < 2:
+        note += f"; the low slope is {low:.2f}:12 and needs a membrane, not shingles"
+    C = [chk("warn", note + ". Prices are sample-book placeholders.", "RCO R905.2.2")]
+    rinfo = {"sq": sq, "waste": 1.10, "roof_sf": roof_sf, "eave_lf": eave, "rake_lf": rake, "ridge": ridge,
+             "Lo": max(ridge, 24), "Wo": 144.0, "rise": gable_sf, "slope_factor": 1, "hips_lf": 0}
+    return T, C, rinfo
+
+def _span_across(fp, eave):
+    a, b, _length = eave
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy) or 1
+    px, py = -dy / length, dx / length
+    return max(abs((x - a[0]) * px + (y - a[1]) * py) for x, y in fp)
+
 def house(project, pieces):
     h = project.raw.get("house", {})
     from .units import parse_length
@@ -64,6 +130,25 @@ def house(project, pieces):
     open_sf = sum(o.width * o.height for (_p, o) in eo) / 144
     wall_sf = ext_lf * wall_h / 12
     ceil_sf = net_sf
+    story_ids = sorted({r.story for r in project.rooms if r.story})
+    if story_ids:
+        # Each story has its own footprint and its own ceiling. A single bounding box would
+        # count stacked floors once and stretch every wall to one height.
+        gross_sf = 0.0
+        wall_sf = 0.0
+        for sid in story_ids:
+            group = [r for r in living if r.story == sid]
+            if not group:
+                continue
+            xs = [q[0] for r in group for q in r.poly]
+            ys = [q[1] for r in group for q in r.poly]
+            gross_sf += (max(xs) - min(xs) + 2 * project.ext_t) * (max(ys) - min(ys) + 2 * project.ext_t) / 144
+            ids = {r.id for r in group}
+            lf = sum((p.hi - p.lo + p.ext_lo + p.ext_hi) / 12 for p in ext if any(ref[0] in ids for ref in p.refs))
+            wall_sf += lf * max(r.ceiling for r in group) / 12
+        if ext_lf:
+            wall_h = wall_sf / ext_lf * 12
+        ceil_sf = net_sf
     # --- checks
     C.append(chk("pass" if 1350 <= gross_sf <= 1650 else "warn", f"Conditioned area {gross_sf:,.0f} sf gross ({net_sf:,.0f} sf net of walls); target about 1,500 sf.", "program"))
     for r in living:
@@ -104,20 +189,28 @@ def house(project, pieces):
         if "bath" in r.name.lower():
             C.append(chk("pass", f"{r.name}: exhaust fan to outdoors (50 cfm intermittent) carried in the takeoff.", "RCO R303.3, M1505.4"))
     # --- takeoff
-    roof_T, roof_C, _rs, rinfo = roof_trade(project, pieces)
-    roof_T = [t for t in roof_T if t["code"] not in ("TEAROFF", "DUMP20")]
-    C += [c for c in roof_C if "layer" not in c["text"]]
+    if project.raw.get("roofs"):
+        roof_T, roof_C, rinfo = _explicit_roofs(project)
+        C += roof_C
+    else:
+        roof_T, roof_C, _rs, rinfo = roof_trade(project, pieces)
+        roof_T = [t for t in roof_T if t["code"] not in ("TEAROFF", "DUMP20")]
+        C += [c for c in roof_C if "layer" not in c["text"]]
     kT, kC, _ks = kitchen_trade(project, pieces)[:3]
     kT = [t for t in kT if t["code"] in ("CABBASE", "CABUP", "CABISL", "QUARTZ", "SPLASH")]
     C += [c for c in kC if "Aisle" in c["text"] or "clear" in c["text"].lower()]
     T += house_takeoff(project, pieces, rinfo, kT, wall_h, gar, living, net_sf, gross_sf, gar_sf, ext_lf, part_lf, eo, open_sf, wall_sf, ceil_sf)
     groof = garage_roof(project, pieces, gar)
     baths = [r for r in living if "bath" in r.name.lower()]
-    S += [f"Build a new single-story {len([r for r in living if r.use=='bedroom'])} bed / {len(baths)} bath ranch, about {gross_sf:,.0f} sf, on a {found} foundation" + (", with an attached 2-car garage." if gar else "."),
-          f"2x6 exterior walls, {rinfo['sq'] + (groof['sq'] if groof else 0):.0f}-square {project.roof.get('pitch', 6)}:12 truss roof (house plus a separate lower garage gable), vinyl siding, vinyl windows.",
-          "Kitchen cabinets and quartz tops, LVP and tile floors, drywall and paint, 200A electrical, plumbing, gas furnace and central AC.",
-          "City of Columbus building and trade permits, water and sewer tap fees, survey and plot plan, energy report, truss drawings, driveway, walk and stoop, landscaping and appliance allowances.",
-          "NOT included: the lot; rock, unsuitable soil or dewatering; tree removal beyond the site-prep allowance; AEP Ohio and Columbia Gas service charges; driveway approach / right-of-way permit fee (not verified); window coverings; washer and dryer; low-voltage, security and data; fencing; financing, closing and HOA dues."]
+    tail = ["Kitchen cabinets and quartz tops, LVP and tile floors, drywall and paint, 200A electrical, plumbing, gas furnace and central AC.",
+            "City of Columbus building and trade permits, water and sewer tap fees, survey and plot plan, energy report, truss drawings, driveway, walk and stoop, landscaping and appliance allowances.",
+            "NOT included: the lot; rock, unsuitable soil or dewatering; tree removal beyond the site-prep allowance; AEP Ohio and Columbia Gas service charges; driveway approach / right-of-way permit fee (not verified); window coverings; washer and dryer; low-voltage, security and data; fencing; financing, closing and HOA dues."]
+    if story_ids:
+        S += [f"As-built record of a {len(story_ids)}-level house, about {gross_sf:,.0f} sf gross ({net_sf:,.0f} sf of rooms)" + (f", with a {gar_sf:,.0f} sf garage wing." if gar else "."),
+              f"Exterior walls follow each floor's ceiling. Roof area is the sum of the surveyed planes, {rinfo['sq']:.1f} squares. Prices are sample-book placeholders, not a bid."] + tail
+    else:
+        S += [f"Build a new single-story {len([r for r in living if r.use=='bedroom'])} bed / {len(baths)} bath ranch, about {gross_sf:,.0f} sf, on a {found} foundation" + (", with an attached 2-car garage." if gar else "."),
+              f"2x6 exterior walls, {rinfo['sq'] + (groof['sq'] if groof else 0):.0f}-square {project.roof.get('pitch', 6)}:12 truss roof (house plus a separate lower garage gable), vinyl siding, vinyl windows."] + tail
     info = dict(rinfo); info.update({"wall_h": wall_h, "gross_sf": gross_sf, "net_sf": net_sf, "ext_lf": ext_lf, "part_lf": part_lf, "found": found, "gar": gar_id,
                                      "gar_sf": gar_sf, "garage_roof": groof, "rec": receptacles(project, pieces), "lights": light_points(project)})
     return T, C, S, info
@@ -129,8 +222,13 @@ def tw(code, desc, net, unit, basis, waste=0.0):
     return t
 
 def garage_roof(project, pieces, gar):
-    """Separate lower gable over the garage, ridge parallel to the house; it butts the house's gable wall."""
-    if not gar: return None
+    """Separate lower gable over the garage, ridge parallel to the house; it butts the house's gable wall.
+
+    Surveyed roofs (project.roofs) already include the garage plane, so this east-wing
+    gable is not added again. A house with no roof list keeps the original east-wing math.
+    """
+    if not gar or project.raw.get("roofs"):
+        return None
     from .units import parse_length
     g = project.raw.get("house", {}).get("garage_roof") or {}
     pitch = float(g.get("pitch", project.roof.get("pitch", 6)))
