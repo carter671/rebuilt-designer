@@ -15,6 +15,7 @@ SAMPLES = (
     "deck.json",
     "roof.json",
     "house_ranch.json",
+    "111-e-hocking-asbuilt.json",
 )
 
 

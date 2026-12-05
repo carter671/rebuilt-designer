@@ -242,6 +242,15 @@ export default function PlanCanvas({ geometry, tool, onCommit }) {
           }}
         />
       ))}
+      {(geometry.rooms || []).filter((room) => !room.rectangular).map((room) => {
+        const cx = room.poly.reduce((sum, point) => sum + point[0], 0) / room.poly.length;
+        const cy = room.poly.reduce((sum, point) => sum + point[1], 0) / room.poly.length;
+        return (
+          <text key={`n${room.id}`} x={X(cx)} y={Y(cy)} textAnchor="middle" fontSize="9" fill="#3c342c">
+            {room.name}
+          </text>
+        );
+      })}
       {(geometry.rooms || []).filter((room) => room.rectangular).map((room) => (
         <g key={`h${room.id}`}>
           <circle

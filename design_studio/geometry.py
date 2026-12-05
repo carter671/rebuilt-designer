@@ -78,6 +78,9 @@ def _subtract(intervals, lo, hi):
 def build_walls(project):
     rooms = {r.id: r for r in project.rooms}
     edges = [e for r in project.rooms for e in room_edges(r)]
+    # Default 8in. A project can raise it (walls.shared_gap) so a measured brick wall
+    # still joins as one partition. Walls are only shared inside one story.
+    limit = getattr(project, "shared_gap", None) or MAX_SHARED_GAP
     pieces = []
     shared_done = set()
     for e in edges:
@@ -85,8 +88,10 @@ def build_walls(project):
         for f in edges:
             if f.room == e.room or f.axis != e.axis or f.normal != -e.normal:
                 continue
+            if rooms[f.room].story != rooms[e.room].story:
+                continue
             gap = (f.face - e.face) * e.normal
-            if gap <= TOL or gap > MAX_SHARED_GAP:
+            if gap <= TOL or gap > limit:
                 continue
             lo, hi = max(e.lo, f.lo), min(e.hi, f.hi)
             if hi - lo <= TOL:
@@ -104,7 +109,7 @@ def build_walls(project):
                 continue
             # A short free piece between two shared stretches of the same edge is a T-junction where
             # a partition meets this wall (found in the full-house run). It is interior, not exterior.
-            if shared_t and a > e.lo + TOL and b < e.hi - TOL and (b - a) <= MAX_SHARED_GAP + TOL:
+            if shared_t and a > e.lo + TOL and b < e.hi - TOL and (b - a) <= limit + TOL:
                 t_ = max(shared_t)
                 pieces.append(Piece("", e.axis, e.face + e.normal * t_ / 2, a, b, t_, False, [(e.room, e.side, e.face, e.normal)]))
                 continue

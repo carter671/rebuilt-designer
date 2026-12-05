@@ -8,6 +8,42 @@ import Viewer3D from "../../../components/Viewer3D";
 import { api, apiJson } from "../../../lib/api";
 import { feetIn, money, tradeLabel } from "../../../lib/format";
 
+function storyGeometry(geometry, storyId) {
+  if (!geometry || !storyId || !(geometry.stories || []).some((item) => item.id === storyId)) return geometry;
+  const rooms = (geometry.rooms || []).filter((room) => room.story === storyId);
+  const ids = new Set(rooms.map((room) => room.id));
+  const walls = (geometry.walls || []).filter((wall) => wall.story === storyId);
+  const openings = (geometry.openings || []).filter((opening) => ids.has(opening.room));
+  const sides = (geometry.sides || []).filter((side) => ids.has(side.room));
+  const fixtures = (geometry.fixtures || []).filter((fixture) => ids.has(fixture.room));
+  const removals = (geometry.removals || []).filter((removal) => ids.has(removal.room));
+  const points = [];
+  rooms.forEach((room) => (room.poly || []).forEach((point) => points.push(point)));
+  walls.forEach((wall) => {
+    const [x0, y0, x1, y1] = wall.rect;
+    points.push([x0, y0], [x1, y1]);
+  });
+  if (!points.length) return geometry;
+  const xs = points.map((point) => point[0]);
+  const ys = points.map((point) => point[1]);
+  const pad = 36;
+  return {
+    ...geometry,
+    bounds: {
+      minx: Math.min(...xs) - pad,
+      miny: Math.min(...ys) - pad,
+      maxx: Math.max(...xs) + pad,
+      maxy: Math.max(...ys) + pad,
+    },
+    rooms,
+    walls,
+    openings,
+    sides,
+    fixtures,
+    removals,
+  };
+}
+
 const EXPORTS = [
   ["drawings", "Plan set PDF"],
   ["takeoff-pdf", "Takeoff PDF"],
@@ -32,6 +68,7 @@ export default function EditorPage() {
   const [glbKey, setGlbKey] = useState(0);
   const [share, setShare] = useState("");
   const [exportsOpen, setExportsOpen] = useState(false);
+  const [story, setStory] = useState("");
 
   useEffect(() => {
     Promise.all([apiJson("/api/auth/me"), apiJson(`/api/projects/${id}`)])
@@ -96,6 +133,12 @@ export default function EditorPage() {
   const project = view && view.project;
   const geometry = view && view.geometry;
   const quote = view && view.quote;
+  const stories = (geometry && geometry.stories) || [];
+  const activeStory = stories.some((item) => item.id === story)
+    ? story
+    : ((stories.find((item) => item.id === "1F") || stories[0] || {}).id || "");
+  const active = stories.find((item) => item.id === activeStory);
+  const plan = storyGeometry(geometry, activeStory);
 
   return (
     <Shell company={me ? me.company.name : ""}>
@@ -116,7 +159,23 @@ export default function EditorPage() {
           </div>
         </div>
         <div className="plan-card card">
-          {geometry ? <PlanCanvas geometry={geometry} tool={tool} onCommit={commit} /> : <p className="muted" style={{ padding: 16 }}>Loading the plan…</p>}
+          {stories.length > 1 ? (
+            <div className="story-bar" data-testid="story-switcher">
+              {stories.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={item.id === activeStory ? "btn small tool on" : "btn-ghost small"}
+                  data-testid={`story-${item.id}`}
+                  onClick={() => setStory(item.id)}
+                >
+                  {item.name}
+                </button>
+              ))}
+              {active && active.note ? <p className="muted story-note" data-testid="story-note">{active.note}</p> : null}
+            </div>
+          ) : null}
+          {plan ? <PlanCanvas geometry={plan} tool={tool} onCommit={commit} /> : <p className="muted" style={{ padding: 16 }}>Loading the plan…</p>}
         </div>
         <Viewer3D projectId={id} refreshKey={glbKey} />
         <aside className="side card">
@@ -137,9 +196,9 @@ export default function EditorPage() {
                 ))}
               </div>
             ) : null}
-            {geometry && tab !== "internal" ? (
+            {plan && tab !== "internal" ? (
               <div className="measures">
-                {(geometry.rooms || []).filter((room) => room.rectangular).map((room) => (
+                {(plan.rooms || []).filter((room) => room.rectangular).map((room) => (
                   <div key={room.id}>
                     <label htmlFor={`w-${room.id}`}>{room.name} width (ft)</label>
                     <input

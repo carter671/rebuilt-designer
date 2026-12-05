@@ -200,6 +200,33 @@ def _bounds(points, pad=36):
     return {"minx": min(xs) - pad, "miny": min(ys) - pad, "maxx": max(xs) + pad, "maxy": max(ys) + pad}
 
 
+def _stories(project):
+    """Floors the editor can switch. Empty when every room is on the one default plan."""
+    if not any(getattr(room, "story", "") for room in project.rooms):
+        return []
+    levels = project.raw.get("levels") or []
+    meta = {str(item.get("id")): item for item in levels if isinstance(item, dict)}
+    order = []
+    for room in project.rooms:
+        if room.story not in order:
+            order.append(room.story)
+    out = []
+    for sid in order:
+        info = meta.get(sid, {})
+        rooms = [room for room in project.rooms if room.story == sid]
+        elevation = info.get("elevation_in")
+        if elevation is None and rooms:
+            elevation = min(room.floor_z for room in rooms)
+        out.append({
+            "id": sid,
+            "name": info.get("name") or sid or "Floor",
+            "elevation": elevation,
+            "note": info.get("note") or "",
+            "rooms": len(rooms),
+        })
+    return out
+
+
 def geometry_view(result):
     project = result["project"]
     if project.trade == "deck":
@@ -211,6 +238,7 @@ def geometry_view(result):
             "deck": {"width": width, "depth": depth, "height": project.deck.get("height") or 0},
             "roof": None,
             "rooms": [], "walls": [], "sides": [], "openings": [], "fixtures": [], "removals": [],
+            "stories": [],
         }
     if project.trade == "roof" and not project.rooms:
         length = project.roof.get("length") or 0
@@ -227,10 +255,12 @@ def geometry_view(result):
             },
             "deck": None,
             "rooms": [], "walls": [], "sides": [], "openings": [], "fixtures": [], "removals": [],
+            "stories": [],
         }
 
     points = []
     rooms = []
+    story_of = {room.id: room.story for room in project.rooms}
     raw_rooms = {room.get("id"): room for room in project.raw.get("rooms", [])}
     for room in project.rooms:
         xs = [q[0] for q in room.poly]
@@ -246,6 +276,8 @@ def geometry_view(result):
             "d": round(max(ys) - min(ys), 2),
             "attach": raw.get("attach"),
             "rectangular": "w" in raw and "d" in raw,
+            "story": room.story,
+            "floor_z": round(room.floor_z, 4),
         })
 
     walls = []
@@ -260,6 +292,7 @@ def geometry_view(result):
             "length": round(piece.length, 2),
             "axis": piece.axis,
             "refs": [[a, b] for a, b, *_rest in piece.refs],
+            "story": story_of.get(piece.refs[0][0], "") if piece.refs else "",
         })
 
     openings = []
@@ -277,6 +310,7 @@ def geometry_view(result):
             "offset": round(opening.offset, 2),
             "width": round(opening.width, 2),
             "rect": rect,
+            "story": story_of.get(opening.room, ""),
         })
 
     sides = []
@@ -389,6 +423,7 @@ def geometry_view(result):
         "openings": openings,
         "fixtures": fixtures,
         "removals": removals,
+        "stories": _stories(project),
     }
 
 

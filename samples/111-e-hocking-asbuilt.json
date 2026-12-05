@@ -1,0 +1,1476 @@
+{
+  "project": {
+    "name": "111 E Hocking as-built Dec 4",
+    "client": "Carter",
+    "address": "111 E Hocking St, Canal Winchester, OH 43110",
+    "jurisdiction": "Canal Winchester, OH",
+    "date": "2026-12-04",
+    "revision": "as-built"
+  },
+  "trade": "house",
+  "default_unit": "in",
+  "walls": {
+    "ext_thickness": "10.0000in",
+    "int_thickness": "5.0000in",
+    "shared_gap": "16.0000in"
+  },
+  "levels": [
+    {
+      "id": "BSM",
+      "name": "Basement",
+      "elevation_in": -94.5,
+      "note": "Basement spaces are included. The genome has no basement wall elements, so the walls are the project exterior thickness around those room outlines."
+    },
+    {
+      "id": "1F",
+      "name": "First floor",
+      "elevation_in": 0.0,
+      "note": ""
+    },
+    {
+      "id": "2F",
+      "name": "Second floor",
+      "elevation_in": 105.875,
+      "note": "Addition hall and master are at 105.8750 in above the first floor; the bedrooms are at 128.5625 in. Both are this story. Their footprints do not overlap, so one plan can show both, and the 3D view keeps the split."
+    }
+  ],
+  "rooms": [
+    {
+      "id": "SP-AHALL",
+      "name": "Hall (top of the 2 steps)",
+      "ceiling": "110.0000in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "at": [
+        "733.7500in",
+        "230.2500in"
+      ],
+      "w": "89.2500in",
+      "d": "45.5000in"
+    },
+    {
+      "id": "SP-BATH2",
+      "name": "Full bath (checkered floor)",
+      "ceiling": "110.0000in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "at": [
+        "698.4375in",
+        "165.9375in"
+      ],
+      "w": "124.5625in",
+      "d": "59.3125in"
+    },
+    {
+      "id": "SP-BCL1",
+      "name": "Closet \u2014 curtain bedroom",
+      "ceiling": "108.5625in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "128.5625in",
+      "at": [
+        "832.7187in",
+        "156.5625in"
+      ],
+      "w": "68.0000in",
+      "d": "24.0000in"
+    },
+    {
+      "id": "SP-BCL2",
+      "name": "Closet \u2014 shade bedroom",
+      "ceiling": "108.5625in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "128.5625in",
+      "at": [
+        "832.6250in",
+        "284.5625in"
+      ],
+      "w": "68.0000in",
+      "d": "24.0000in"
+    },
+    {
+      "id": "SP-BED1",
+      "name": "Bedroom (curtains)",
+      "ceiling": "108.5625in",
+      "use": "bedroom",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "128.5625in",
+      "poly": [
+        [
+          "832.7187in",
+          "11.7500in"
+        ],
+        [
+          "1019.2813in",
+          "11.7500in"
+        ],
+        [
+          "1019.2813in",
+          "180.5625in"
+        ],
+        [
+          "903.2187in",
+          "180.5625in"
+        ],
+        [
+          "903.2187in",
+          "154.0625in"
+        ],
+        [
+          "832.7187in",
+          "154.0625in"
+        ]
+      ]
+    },
+    {
+      "id": "SP-BED2",
+      "name": "Bedroom (shades, 3 windows)",
+      "ceiling": "108.5625in",
+      "use": "bedroom",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "128.5625in",
+      "poly": [
+        [
+          "832.6250in",
+          "311.0625in"
+        ],
+        [
+          "903.1250in",
+          "311.0625in"
+        ],
+        [
+          "903.1250in",
+          "284.5625in"
+        ],
+        [
+          "1019.3750in",
+          "284.5625in"
+        ],
+        [
+          "1019.3750in",
+          "456.4375in"
+        ],
+        [
+          "832.6250in",
+          "456.4375in"
+        ]
+      ]
+    },
+    {
+      "id": "SP-BHALL",
+      "name": "Back hall",
+      "ceiling": "90.5000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "767.5625in",
+        "168.2500in"
+      ],
+      "w": "55.4375in",
+      "d": "80.2500in"
+    },
+    {
+      "id": "SP-BRICK",
+      "name": "Brick room (through the hidden door)",
+      "ceiling": "70.5000in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "at": [
+        "687.7500in",
+        "34.0000in"
+      ],
+      "w": "135.2500in",
+      "d": "127.0000in"
+    },
+    {
+      "id": "SP-BSTAIR",
+      "name": "Basement stair (under the master stair)",
+      "ceiling": "96.0000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "525.0000in",
+        "403.8750in"
+      ],
+      "w": "87.2500in",
+      "d": "40.2813in"
+    },
+    {
+      "id": "SP-DINING",
+      "name": "Red dining room",
+      "ceiling": "107.6250in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "838.5000in",
+        "281.5000in"
+      ],
+      "w": "179.3125in",
+      "d": "174.9375in"
+    },
+    {
+      "id": "SP-DRESS",
+      "name": "Navy passage / dressing area (master \u2194 office)",
+      "ceiling": "110.2500in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "at": [
+        "539.0000in",
+        "331.8752in"
+      ],
+      "w": "143.5625in",
+      "d": "66.9998in"
+    },
+    {
+      "id": "SP-GAR",
+      "name": "Garage",
+      "ceiling": "96.0000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "10.0000in",
+        "34.0000in"
+      ],
+      "w": "286.7500in",
+      "d": "376.0000in"
+    },
+    {
+      "id": "SP-GCL1",
+      "name": "Closet",
+      "ceiling": "90.5000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "617.2500in",
+        "238.6250in"
+      ],
+      "w": "60.5000in",
+      "d": "45.5000in"
+    },
+    {
+      "id": "SP-GCL2",
+      "name": "Pantry",
+      "ceiling": "90.5000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "617.2500in",
+        "289.1250in"
+      ],
+      "w": "60.5000in",
+      "d": "45.5000in"
+    },
+    {
+      "id": "SP-GREAT",
+      "name": "Great room",
+      "ceiling": "90.5000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "poly": [
+        [
+          "309.9375in",
+          "160.3437in"
+        ],
+        [
+          "612.2500in",
+          "160.3437in"
+        ],
+        [
+          "612.2500in",
+          "339.6250in"
+        ],
+        [
+          "677.7500in",
+          "339.6250in"
+        ],
+        [
+          "677.7500in",
+          "444.1563in"
+        ],
+        [
+          "612.2500in",
+          "444.1563in"
+        ],
+        [
+          "612.2500in",
+          "398.8750in"
+        ],
+        [
+          "520.0000in",
+          "398.8750in"
+        ],
+        [
+          "520.0000in",
+          "444.1563in"
+        ],
+        [
+          "309.9375in",
+          "444.1563in"
+        ]
+      ]
+    },
+    {
+      "id": "SP-HALL",
+      "name": "Front hall + main stair",
+      "ceiling": "107.6250in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "poly": [
+        [
+          "838.5000in",
+          "188.3125in"
+        ],
+        [
+          "1017.8125in",
+          "188.3125in"
+        ],
+        [
+          "1017.8125in",
+          "270.8750in"
+        ],
+        [
+          "936.5000in",
+          "270.8750in"
+        ],
+        [
+          "936.5000in",
+          "230.0625in"
+        ],
+        [
+          "876.5000in",
+          "230.0625in"
+        ],
+        [
+          "876.5000in",
+          "270.8750in"
+        ],
+        [
+          "838.5000in",
+          "270.8750in"
+        ]
+      ]
+    },
+    {
+      "id": "SP-HB",
+      "name": "Half bath",
+      "ceiling": "90.5000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "687.7500in",
+        "168.2500in"
+      ],
+      "w": "78.0000in",
+      "d": "80.2500in"
+    },
+    {
+      "id": "SP-HCL",
+      "name": "Under-stair coat closet",
+      "ceiling": "60.0000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "881.5000in",
+        "235.0625in"
+      ],
+      "w": "50.0000in",
+      "d": "36.0000in"
+    },
+    {
+      "id": "SP-KIT",
+      "name": "Kitchen",
+      "ceiling": "90.5000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "709.0000in",
+        "253.5000in"
+      ],
+      "w": "114.0000in",
+      "d": "192.0000in"
+    },
+    {
+      "id": "SP-LAND",
+      "name": "Upstairs landing (top of the stair, bedroom doors)",
+      "ceiling": "104.7500in",
+      "use": "bedroom",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "128.5625in",
+      "at": [
+        "956.5156in",
+        "191.3125in"
+      ],
+      "w": "62.8125in",
+      "d": "82.5000in"
+    },
+    {
+      "id": "SP-LINEN",
+      "name": "Closet straight ahead (bifolds, shelves)",
+      "ceiling": "110.5000in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "at": [
+        "698.3750in",
+        "230.2500in"
+      ],
+      "w": "34.2500in",
+      "d": "45.5000in"
+    },
+    {
+      "id": "SP-MASTER",
+      "name": "Master bedroom",
+      "ceiling": "110.2500in",
+      "use": "bedroom",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "poly": [
+        [
+          "311.0000in",
+          "160.3437in"
+        ],
+        [
+          "539.0000in",
+          "160.3437in"
+        ],
+        [
+          "539.0000in",
+          "403.8750in"
+        ],
+        [
+          "622.9375in",
+          "403.8750in"
+        ],
+        [
+          "622.9375in",
+          "438.2187in"
+        ],
+        [
+          "311.0000in",
+          "438.2187in"
+        ]
+      ]
+    },
+    {
+      "id": "SP-MBATH",
+      "name": "Master bath \u2014 shower room",
+      "ceiling": "110.2500in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "at": [
+        "615.6875in",
+        "228.0625in"
+      ],
+      "w": "67.0000in",
+      "d": "98.8125in"
+    },
+    {
+      "id": "SP-MVAN",
+      "name": "Master bath \u2014 vanity room",
+      "ceiling": "110.2500in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "at": [
+        "544.0000in",
+        "228.0625in"
+      ],
+      "w": "66.2500in",
+      "d": "98.8125in"
+    },
+    {
+      "id": "SP-NVCL",
+      "name": "Navy bifold closet",
+      "ceiling": "110.2500in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "at": [
+        "627.9375in",
+        "403.8750in"
+      ],
+      "w": "54.7500in",
+      "d": "25.7500in"
+    },
+    {
+      "id": "SP-OFFICE",
+      "name": "Wood-paneled office",
+      "ceiling": "111.2500in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "at": [
+        "698.3750in",
+        "279.9990in"
+      ],
+      "w": "124.6250in",
+      "d": "165.2500in"
+    },
+    {
+      "id": "SP-PARLOR",
+      "name": "Green parlor",
+      "ceiling": "107.6250in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "840.0625in",
+        "11.7500in"
+      ],
+      "w": "177.7500in",
+      "d": "164.0625in"
+    },
+    {
+      "id": "SP-PINK",
+      "name": "Pink room",
+      "ceiling": "90.5000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "687.6875in",
+        "34.0000in"
+      ],
+      "w": "135.3125in",
+      "d": "124.7500in"
+    },
+    {
+      "id": "SP-PORCH",
+      "name": "Screened porch",
+      "ceiling": "96.0000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "311.7500in",
+        "24.0000in"
+      ],
+      "w": "366.0000in",
+      "d": "120.2500in"
+    },
+    {
+      "id": "SP-VEST",
+      "name": "Entry",
+      "ceiling": "96.0000in",
+      "use": "",
+      "floor_level": "grade",
+      "story": "1F",
+      "floor_z": "0.0000in",
+      "at": [
+        "612.2500in",
+        "160.3437in"
+      ],
+      "w": "65.5000in",
+      "d": "73.2813in"
+    },
+    {
+      "id": "SP-WIC",
+      "name": "Master walk-in closet (street window)",
+      "ceiling": "110.2500in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "2F",
+      "floor_z": "105.8750in",
+      "at": [
+        "544.0000in",
+        "160.3437in"
+      ],
+      "w": "137.8125in",
+      "d": "59.5000in"
+    },
+    {
+      "id": "SP-BSM-2ND",
+      "name": "Basement - second room (Dec 4)",
+      "ceiling": "91.1875in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "BSM",
+      "floor_z": "-94.5000in",
+      "at": [
+        "839.8125in",
+        "198.7500in"
+      ],
+      "w": "178.0000in",
+      "d": "257.6875in"
+    },
+    {
+      "id": "SP-BSM-CRAWL",
+      "name": "Crawlspace under the front (provisional, Dec 4)",
+      "ceiling": "36.0000in",
+      "use": "",
+      "floor_level": "upper",
+      "story": "BSM",
+      "floor_z": "-94.5000in",
+      "at": [
+        "839.8125in",
+        "43.5625in"
+      ],
+      "w": "178.0000in",
+      "d": "155.1865in"
+    }
+  ],
+  "openings": [
+    {
+      "room": "SP-GCL1",
+      "side": "S",
+      "type": "door",
+      "offset": "6.2500in",
+      "width": "48.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-GCL1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-GCL2",
+      "side": "N",
+      "type": "door",
+      "offset": "15.2500in",
+      "width": "30.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-GCL2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-GREAT",
+      "side": "e4",
+      "type": "cased",
+      "offset": "25.3750in",
+      "width": "30.0000in",
+      "height": "84.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-GK",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BHALL",
+      "side": "W",
+      "type": "door",
+      "offset": "33.9980in",
+      "width": "28.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-HB",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-HALL",
+      "side": "e5",
+      "type": "door",
+      "offset": "17.0000in",
+      "width": "26.0000in",
+      "height": "60.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-HCL",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-DINING",
+      "side": "S",
+      "type": "door",
+      "offset": "150.8750in",
+      "width": "26.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-HD",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BHALL",
+      "side": "N",
+      "type": "cased",
+      "offset": "15.4375in",
+      "width": "36.0000in",
+      "height": "84.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-KIT",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BHALL",
+      "side": "E",
+      "type": "door",
+      "offset": "36.0000in",
+      "width": "34.0000in",
+      "height": "76.5000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-OLD-HALL",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-DINING",
+      "side": "W",
+      "type": "door",
+      "offset": "119.6875in",
+      "width": "34.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-OLD-KD",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-PINK",
+      "side": "E",
+      "type": "door",
+      "offset": "34.6250in",
+      "width": "56.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-OLD-PP",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-HB",
+      "side": "W",
+      "type": "door",
+      "offset": "16.3750in",
+      "width": "28.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-PAN",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-HALL",
+      "side": "e1",
+      "type": "door",
+      "offset": "62.4375in",
+      "width": "36.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-PH",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BHALL",
+      "side": "S",
+      "type": "door",
+      "offset": "9.3125in",
+      "width": "32.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-PINK",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BSTAIR",
+      "side": "W",
+      "type": "door",
+      "offset": "3.5000in",
+      "width": "30.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID-STP",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-LAND",
+      "side": "S",
+      "type": "door",
+      "offset": "22.7344in",
+      "width": "32.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2-B1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BED2",
+      "side": "e3",
+      "type": "door",
+      "offset": "76.1250in",
+      "width": "32.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2-B2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BCL1",
+      "side": "S",
+      "type": "door",
+      "offset": "9.7813in",
+      "width": "58.2187in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2-CL1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BCL2",
+      "side": "N",
+      "type": "door",
+      "offset": "9.8750in",
+      "width": "58.1250in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2-CL2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-AHALL",
+      "side": "E",
+      "type": "door",
+      "offset": "6.8125in",
+      "width": "32.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2-OLD",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-AHALL",
+      "side": "S",
+      "type": "door",
+      "offset": "55.2500in",
+      "width": "28.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2A-B2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-OFFICE",
+      "side": "S",
+      "type": "door",
+      "offset": "87.6250in",
+      "width": "30.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2A-DR",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BRICK",
+      "side": "N",
+      "type": "door",
+      "offset": "55.6250in",
+      "width": "24.0000in",
+      "height": "60.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2A-KN",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-AHALL",
+      "side": "W",
+      "type": "door",
+      "offset": "2.1250in",
+      "width": "41.7500in",
+      "height": "79.7500in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2A-LIN",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-MVAN",
+      "side": "N",
+      "type": "door",
+      "offset": "13.1250in",
+      "width": "30.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2A-MB",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-MBATH",
+      "side": "W",
+      "type": "cased",
+      "offset": "56.6875in",
+      "width": "36.2500in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2A-MBV",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-DRESS",
+      "side": "N",
+      "type": "door",
+      "offset": "88.9375in",
+      "width": "46.4375in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2A-NVCL",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-OFFICE",
+      "side": "W",
+      "type": "door",
+      "offset": "70.3760in",
+      "width": "30.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2A-OFF",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-MASTER",
+      "side": "e2",
+      "type": "door",
+      "offset": "19.2813in",
+      "width": "30.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "ID2A-WIC",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-PINK",
+      "side": "S",
+      "type": "window",
+      "offset": "50.6875in",
+      "width": "29.3750in",
+      "height": "26.2500in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-A1-W1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-PORCH",
+      "side": "N",
+      "type": "door",
+      "offset": "294.3750in",
+      "width": "69.2500in",
+      "height": "84.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "O-A3-D1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-MASTER",
+      "side": "e6",
+      "type": "window",
+      "offset": "239.1563in",
+      "width": "29.3750in",
+      "height": "32.3750in",
+      "sill": "71.8750in",
+      "status": "existing",
+      "label": "O-A3-G1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-MASTER",
+      "side": "e1",
+      "type": "window",
+      "offset": "92.0625in",
+      "width": "29.3750in",
+      "height": "25.8456in",
+      "sill": "78.4044in",
+      "status": "existing",
+      "label": "O-A3-U1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-WIC",
+      "side": "S",
+      "type": "window",
+      "offset": "46.0625in",
+      "width": "29.3750in",
+      "height": "25.8456in",
+      "sill": "78.4044in",
+      "status": "existing",
+      "label": "O-A3-U2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-GREAT",
+      "side": "e1",
+      "type": "window",
+      "offset": "91.3825in",
+      "width": "122.5000in",
+      "height": "26.2500in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-A3-W1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-GREAT",
+      "side": "e9",
+      "type": "door",
+      "offset": "118.3125in",
+      "width": "36.5000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "O-BK-D1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-KIT",
+      "side": "N",
+      "type": "window",
+      "offset": "38.3125in",
+      "width": "29.3750in",
+      "height": "26.2500in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-BK-K1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-OFFICE",
+      "side": "N",
+      "type": "window",
+      "offset": "48.9375in",
+      "width": "29.3750in",
+      "height": "38.8750in",
+      "sill": "66.3750in",
+      "status": "existing",
+      "label": "O-BK-U1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-MASTER",
+      "side": "e5",
+      "type": "window",
+      "offset": "165.8125in",
+      "width": "29.3750in",
+      "height": "25.3750in",
+      "sill": "78.8750in",
+      "status": "existing",
+      "label": "O-BK-U2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-GREAT",
+      "side": "e9",
+      "type": "window",
+      "offset": "17.5625in",
+      "width": "59.7500in",
+      "height": "40.2500in",
+      "sill": "44.2500in",
+      "status": "existing",
+      "label": "O-BK-W1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-GAR",
+      "side": "W",
+      "type": "door",
+      "offset": "253.6667in",
+      "width": "97.7500in",
+      "height": "84.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "O-G-D1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-GAR",
+      "side": "W",
+      "type": "door",
+      "offset": "24.5833in",
+      "width": "194.5000in",
+      "height": "84.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "O-G-D2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BED2",
+      "side": "e5",
+      "type": "window",
+      "offset": "31.3075in",
+      "width": "29.3750in",
+      "height": "58.8750in",
+      "sill": "43.6875in",
+      "status": "existing",
+      "label": "O-MB-U1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BED2",
+      "side": "e5",
+      "type": "window",
+      "offset": "126.0675in",
+      "width": "29.3750in",
+      "height": "58.8750in",
+      "sill": "43.6875in",
+      "status": "existing",
+      "label": "O-MB-U2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-DINING",
+      "side": "N",
+      "type": "window",
+      "offset": "25.4325in",
+      "width": "29.3750in",
+      "height": "43.3750in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-MB-W1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-DINING",
+      "side": "N",
+      "type": "window",
+      "offset": "120.1925in",
+      "width": "29.3750in",
+      "height": "43.3750in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-MB-W2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BED1",
+      "side": "e1",
+      "type": "window",
+      "offset": "31.2138in",
+      "width": "29.3750in",
+      "height": "58.8750in",
+      "sill": "43.6875in",
+      "status": "existing",
+      "label": "O-MD-U1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BED1",
+      "side": "e1",
+      "type": "window",
+      "offset": "125.9738in",
+      "width": "29.3750in",
+      "height": "58.8750in",
+      "sill": "43.6875in",
+      "status": "existing",
+      "label": "O-MD-U2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-PARLOR",
+      "side": "S",
+      "type": "window",
+      "offset": "21.0575in",
+      "width": "35.0000in",
+      "height": "43.3750in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-MD-W1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-PARLOR",
+      "side": "S",
+      "type": "window",
+      "offset": "115.8175in",
+      "width": "35.0000in",
+      "height": "43.3750in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-MD-W2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-HALL",
+      "side": "e2",
+      "type": "door",
+      "offset": "26.3750in",
+      "width": "37.0000in",
+      "height": "82.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "O-MF-D1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-HALL",
+      "side": "e2",
+      "type": "window",
+      "offset": "13.3750in",
+      "width": "12.5000in",
+      "height": "55.3750in",
+      "sill": "46.2500in",
+      "status": "existing",
+      "label": "O-MF-SL1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-HALL",
+      "side": "e2",
+      "type": "window",
+      "offset": "63.8750in",
+      "width": "12.5000in",
+      "height": "55.3750in",
+      "sill": "46.2500in",
+      "status": "existing",
+      "label": "O-MF-SL2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BED2",
+      "side": "e4",
+      "type": "window",
+      "offset": "110.9375in",
+      "width": "29.3750in",
+      "height": "69.7500in",
+      "sill": "15.4375in",
+      "status": "existing",
+      "label": "O-MF-U1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BED2",
+      "side": "e4",
+      "type": "window",
+      "offset": "33.3125in",
+      "width": "29.3750in",
+      "height": "69.7500in",
+      "sill": "15.4375in",
+      "status": "existing",
+      "label": "O-MF-U2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-LAND",
+      "side": "E",
+      "type": "window",
+      "offset": "27.1875in",
+      "width": "29.3750in",
+      "height": "69.7500in",
+      "sill": "15.4375in",
+      "status": "existing",
+      "label": "O-MF-U3",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BED1",
+      "side": "e2",
+      "type": "window",
+      "offset": "110.8125in",
+      "width": "29.3750in",
+      "height": "69.7500in",
+      "sill": "15.4375in",
+      "status": "existing",
+      "label": "O-MF-U4",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-BED1",
+      "side": "e2",
+      "type": "window",
+      "offset": "33.3125in",
+      "width": "29.3750in",
+      "height": "69.7500in",
+      "sill": "15.4375in",
+      "status": "existing",
+      "label": "O-MF-U5",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-DINING",
+      "side": "E",
+      "type": "window",
+      "offset": "111.1875in",
+      "width": "35.0000in",
+      "height": "43.3750in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-MF-W1",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-DINING",
+      "side": "E",
+      "type": "window",
+      "offset": "33.4375in",
+      "width": "35.2500in",
+      "height": "43.3750in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-MF-W2",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-PARLOR",
+      "side": "E",
+      "type": "window",
+      "offset": "108.0000in",
+      "width": "35.0000in",
+      "height": "43.3750in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-MF-W3",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-PARLOR",
+      "side": "E",
+      "type": "window",
+      "offset": "30.5000in",
+      "width": "35.0000in",
+      "height": "43.3750in",
+      "sill": "58.2500in",
+      "status": "existing",
+      "label": "O-MF-W4",
+      "swing": "in-left"
+    },
+    {
+      "room": "SP-GAR",
+      "side": "E",
+      "type": "door",
+      "offset": "22.0000in",
+      "width": "32.0000in",
+      "height": "80.0000in",
+      "sill": "0.0000in",
+      "status": "existing",
+      "label": "O-PORCH-D1",
+      "swing": "in-left"
+    }
+  ],
+  "removals": [],
+  "bearing": [],
+  "kitchen": {},
+  "baths": [],
+  "roof": {
+    "length": "1009.3750in",
+    "width": "444.6875in",
+    "overhang": "12in",
+    "pitch": 7.0,
+    "style": "gable",
+    "existing_layers": 1
+  },
+  "house": {
+    "foundation": "basement",
+    "wall_height": "8'-0\"",
+    "stories": 2
+  },
+  "import_notes": {
+    "schema": "0.2.0",
+    "name": "111 E Hocking as-built Dec 4",
+    "rooms_by_story": {
+      "2F": 16,
+      "1F": 15,
+      "BSM": 2
+    },
+    "openings_placed": 62,
+    "openings_skipped": [
+      {
+        "id": "O-MF-TR",
+        "name": "Front door transom (full width of the 5'3\" opening)",
+        "reason": "the window head is under 6 in from the ceiling and cannot shrink to fit"
+      }
+    ],
+    "notes": [
+      "SP-MASTER: removed a 3.59 in jog by aligning it to the longer wall",
+      "Exterior thickness is one project value, 10.00 in (median of 19 exterior walls that fit 3\u201318 in). Interior default is 5.00 in. Partitions between rooms use the measured gap when it is at most 16 in.",
+      "O-A1-W1: window height reduced from 65.0 in to 26.2 in so the head stays 6 in below the ceiling",
+      "O-A3-G1: window height reduced from 59.8 in to 32.4 in so the head stays 6 in below the ceiling",
+      "O-A3-U1: window height reduced from 53.2 in to 25.8 in so the head stays 6 in below the ceiling",
+      "O-A3-U2: window height reduced from 53.2 in to 25.8 in so the head stays 6 in below the ceiling",
+      "O-A3-W1: window height reduced from 52.0 in to 26.2 in so the head stays 6 in below the ceiling",
+      "O-BK-K1: window height reduced from 69.8 in to 26.2 in so the head stays 6 in below the ceiling",
+      "O-BK-U1: window height reduced from 69.8 in to 38.9 in so the head stays 6 in below the ceiling",
+      "O-BK-U2: window height reduced from 59.8 in to 25.4 in so the head stays 6 in below the ceiling",
+      "O-BK-W1: window height reduced from 65.0 in to 40.2 in so the head stays 6 in below the ceiling",
+      "O-MB-U1: window height reduced from 69.8 in to 58.9 in so the head stays 6 in below the ceiling",
+      "O-MB-U2: window height reduced from 69.8 in to 58.9 in so the head stays 6 in below the ceiling",
+      "O-MB-W1: window height reduced from 69.8 in to 43.4 in so the head stays 6 in below the ceiling",
+      "O-MB-W2: window height reduced from 69.8 in to 43.4 in so the head stays 6 in below the ceiling",
+      "O-MD-U1: window height reduced from 69.8 in to 58.9 in so the head stays 6 in below the ceiling",
+      "O-MD-U2: window height reduced from 69.8 in to 58.9 in so the head stays 6 in below the ceiling",
+      "O-MD-W1: window height reduced from 70.0 in to 43.4 in so the head stays 6 in below the ceiling",
+      "O-MD-W2: window height reduced from 70.0 in to 43.4 in so the head stays 6 in below the ceiling",
+      "O-MF-SL1: window height reduced from 63.0 in to 55.4 in so the head stays 6 in below the ceiling",
+      "O-MF-SL2: window height reduced from 63.0 in to 55.4 in so the head stays 6 in below the ceiling",
+      "O-MF-W1: window height reduced from 70.0 in to 43.4 in so the head stays 6 in below the ceiling",
+      "O-MF-W2: window height reduced from 70.0 in to 43.4 in so the head stays 6 in below the ceiling",
+      "O-MF-W3: window height reduced from 70.0 in to 43.4 in so the head stays 6 in below the ceiling",
+      "O-MF-W4: window height reduced from 70.0 in to 43.4 in so the head stays 6 in below the ceiling",
+      "1 of 63 openings could not be placed on one wall piece"
+    ],
+    "approximations": [
+      "Stairs, railings, posts, screens, chimneys, fixtures, trim, and equipment have no Designer object and were left out. Omitted components: {'stair': 43, 'post': 13, 'trim': 209, 'railing': 2, 'chimney': 3, 'fixture': 30, 'other': 5, 'furnishing': 2, 'equipment': 3, 'screen': 12, 'roof': 9, 'slab': 13}.",
+      "Nine roof forms, where the genome has them, become one gable over the above-grade footprint. Pitch is the main-block pitch (7.0:12) when that roof exists. Individual plates, sheds, and porticos are not drawn. Roofs in this file: 2-story section roof \u2014 pond slope (shared with the master roof); 2-story section roof \u2014 street slope (continues the master roof plane); 2-story section roof \u2014 street slope, upper part (dies into the main roof); Back pediment portico roof; Formal front portico roof; Garage gable roof (doors in the gable end); Main block gable roof (ridge along the formal front); Great room / master roof (gable at the garage end); Screened porch shed roof (same plane as the garage roof).",
+      "Slabs are not separate from the room floors. A patio or portico that is only a slab is not a room.",
+      "The editor's north arrow is +y. In this genome +y runs from the Hocking Street face toward the pond, not from a compass.",
+      "Void openings are cased openings. A window that lands on an interior wall is left out, because Designer refuses it.",
+      "The house quote still prices a single-story exploratory model. It is not an as-built estimate, and the garage is not split out as a wing.",
+      "Wall thickness defaults: exterior 10.00 in, interior 5.00 in, shared gap 16 in."
+    ]
+  },
+  "_note": "Converted from a genome 0.2 as-built. Floors are stories. See import_notes for what the Designer schema cannot carry."
+}

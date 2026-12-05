@@ -69,8 +69,11 @@ def build(r):
     m = Model3D(p.meta["name"])
     C = lambda code: code if code in codes else None
     remodel = p.trade in ("kitchen", "bath")
+    # A story id means the rooms are stacked: each keeps its own ceiling and floor height.
+    # Projects with no story (the ranch, a kitchen) keep the single wall height they had.
+    multi = any(getattr(rm, "story", "") for rm in p.rooms)
     wall_h = r["info"].get("wall_h") if p.trade == "house" else None
-    ceil = {rm.id: (wall_h or rm.ceiling) for rm in p.rooms}
+    ceil = {rm.id: (rm.ceiling if multi else (wall_h or rm.ceiling)) for rm in p.rooms}
     if p.rooms:
         _walls(m, p, pieces, ceil, remodel, C)
         _floors(m, p, C, remodel)
@@ -86,9 +89,31 @@ def build(r):
     m.issues += _issues(p, r)
     return m
 
+def _floor_z(p, rid):
+    for rm in p.rooms:
+        if rm.id == rid:
+            return float(getattr(rm, "floor_z", 0.0) or 0.0)
+    return 0.0
+
+def _span(p, refs, ceil):
+    """Absolute z of a wall: from the lowest finish floor it touches to the highest ceiling."""
+    ids = [rf[0] for rf in refs]
+    z0 = min(_floor_z(p, rid) for rid in ids)
+    z1 = max(_floor_z(p, rid) + float(ceil[rid]) for rid in ids)
+    if z1 < z0 + 1:
+        z1 = z0 + 1
+    return z0, z1
+
+def _opening_z(p, opening):
+    """Sill and head in absolute inches. A door sill is the finish floor of its room."""
+    base = _floor_z(p, opening.room)
+    sill = base + (opening.sill if opening.kind == "window" else 0.0)
+    return sill, sill + opening.height
+
 def _walls(m, p, pieces, ceil, remodel, C):
     for pc in pieces:
-        H = max(ceil[rf[0]] for rf in pc.refs)
+        z0, z1 = _span(p, pc.refs, ceil)
+        H = z1 - z0
         a0, a1 = pc.lo - pc.ext_lo, pc.hi + pc.ext_hi
         c0, c1 = pc.center - pc.t / 2, pc.center + pc.t / 2
         cuts = sorted([(lo, hi, o) for (o, lo, hi) in pc.openings], key=lambda q: q[0])
@@ -100,15 +125,13 @@ def _walls(m, p, pieces, ceil, remodel, C):
         for u0, u1 in zip(edges, edges[1:]):
             mid = (u0 + u1) / 2
             if any(lo - 0.01 <= mid <= hi + 0.01 for (lo, hi) in rem):
-                ghost += R(u0, u1, 0, H); continue
+                ghost += R(u0, u1, z0, z1); continue
             op = next((o for (lo, hi, o) in cuts if lo - 0.01 <= mid <= hi + 0.01), None)
-            if op is None: tris += R(u0, u1, 0, H)
+            if op is None: tris += R(u0, u1, z0, z1)
             else:
-                sill = op.sill if op.kind == "window" else 0
-                if sill > 0: tris += R(u0, u1, 0, sill)
-                if op.kind != "cased" or True:
-                    head = sill + op.height
-                    if head < H: tris += R(u0, u1, head, H)
+                sill, head = _opening_z(p, op)
+                if sill > z0 + 0.01: tris += R(u0, u1, z0, sill)
+                if head < z1 - 0.01: tris += R(u0, u1, head, z1)
         kind = "exterior" if pc.exterior else "interior"
         m.add("Architecture", "wall", f"Wall {pc.id} ({kind}, {fmt_ftin(pc.t)} thick, {fmt_ftin(H)} high)", COL["ext" if pc.exterior else "wall"], tris,
               phase="existing" if remodel else "new", info={"wall": pc.id, "length": fmt_ftin(a1 - a0), "thickness": fmt_ftin(pc.t), "height": fmt_ftin(H), "bearing": pc.bearing},
@@ -118,14 +141,15 @@ def _walls(m, p, pieces, ceil, remodel, C):
             m.add("Architecture", "wall-removed", f"Wall {pc.id}: {fmt_ftin(span)} to remove (bearing: {pc.bearing})", COL["removed"], ghost,
                   phase="removed", info={"wall": pc.id, "removed": fmt_ftin(span)}, code=C("DEMOWALL"))
         for (lo, hi, o) in cuts:
-            sill = o.sill if o.kind == "window" else 0
+            sill, head = _opening_z(p, o)
             mid_c = pc.center
             if o.kind == "window":
-                t = box_tris(lo, mid_c - 0.5, sill, hi, mid_c + 0.5, sill + o.height) if pc.axis == "h" else box_tris(mid_c - 0.5, lo, sill, mid_c + 0.5, hi, sill + o.height)
+                t = box_tris(lo, mid_c - 0.5, sill, hi, mid_c + 0.5, head) if pc.axis == "h" else box_tris(mid_c - 0.5, lo, sill, mid_c + 0.5, hi, head)
                 m.add("Architecture", "window", f"Window {fmt_ftin(o.width)} x {fmt_ftin(o.height)}, sill {fmt_ftin(sill)}" + (f" ({o.label})" if o.label else ""), COL["glass"], t,
                       phase="new" if o.status == "new" else "existing", code=C("WIN"), opacity=0.45, info={"room": o.room, "side": o.side, "offset": fmt_ftin(o.offset), "lo": round(lo, 2), "hi": round(hi, 2)})
             elif o.kind == "door":
-                t = box_tris(lo, mid_c - 0.9, 0, hi, mid_c + 0.9, o.height) if pc.axis == "h" else box_tris(mid_c - 0.9, lo, 0, mid_c + 0.9, hi, o.height)
+                base = _floor_z(p, o.room)
+                t = box_tris(lo, mid_c - 0.9, base, hi, mid_c + 0.9, base + o.height) if pc.axis == "h" else box_tris(mid_c - 0.9, lo, base, mid_c + 0.9, hi, base + o.height)
                 gid = (p.raw.get("house") or {}).get("garage") if p.trade == "house" else None
                 if o.width >= 120: code = C("OHDOOR")
                 elif pc.exterior: code = C("EXTDOOR") or (C("PATIO") if o.width >= 60 else C("GARSVC") if gid and o.room == gid else C("ENTRY"))
@@ -141,31 +165,33 @@ def _floors(m, p, C, remodel):
             continue
         code = C("TILEFLR") if wet(rm) else C("FLOORLVP")
         if remodel and code is None: continue
+        z = _floor_z(p, rm.id)
         m.add("Finishes", "floor", f"{rm.name} floor ({'tile' if wet(rm) else 'LVP'}), {poly_area(rm.poly)/144:.0f} sf", COL["tile" if wet(rm) else "lvp"],
-              box_tris(min(xs), min(ys), 0, max(xs), max(ys), 0.5), code=code, info={"room": rm.id, "w": fmt_ftin(max(xs) - min(xs)), "d": fmt_ftin(max(ys) - min(ys)), "x0": min(xs), "y0": min(ys), "x1": max(xs), "y1": max(ys)})
+              box_tris(min(xs), min(ys), z, max(xs), max(ys), z + 0.5), code=code, info={"room": rm.id, "w": fmt_ftin(max(xs) - min(xs)), "d": fmt_ftin(max(ys) - min(ys)), "x0": min(xs), "y0": min(ys), "x1": max(xs), "y1": max(ys)})
 
 def _framing(m, p, pieces, ceil, remodel, C):
     for pc in pieces:
-        H = max(ceil[rf[0]] for rf in pc.refs)
+        z0, z1 = _span(p, pc.refs, ceil)
+        H = z1 - z0
         a0, a1 = pc.lo - pc.ext_lo, pc.hi + pc.ext_hi
         sd = pc.t - 1.0                   # stud depth: wall less 1/2in drywall each face (2x4 = 3.5, 2x6 = 5.5)
         c0 = pc.center - sd / 2; c1 = pc.center + sd / 2
         B = lambda u0, u1, z0, z1: box_tris(u0, c0, z0, u1, c1, z1) if pc.axis == "h" else box_tris(c0, u0, z0, c1, u1, z1)
         rem = list(pc.removed); cuts = [(lo, hi, o) for (o, lo, hi) in pc.openings]
         tris, rtris, hdr = [], [], []
-        tris += B(a0, a1, 0, 1.5) + B(a0, a1, H - 3, H)          # bottom plate, double top plate
+        tris += B(a0, a1, z0, z0 + 1.5) + B(a0, a1, z1 - 3, z1)          # bottom plate, double top plate
         n = 0; u = a0
         while u <= a1 - 1.5 + 0.01:
             mid = u + 0.75
-            if any(lo - 0.01 <= mid <= hi + 0.01 for lo, hi in rem): rtris += B(u, u + 1.5, 1.5, H - 3)
-            elif not any(lo - 1.5 < mid < hi + 1.5 for lo, hi, _o in cuts): tris += B(u, u + 1.5, 1.5, H - 3); n += 1
+            if any(lo - 0.01 <= mid <= hi + 0.01 for lo, hi in rem): rtris += B(u, u + 1.5, z0 + 1.5, z1 - 3)
+            elif not any(lo - 1.5 < mid < hi + 1.5 for lo, hi, _o in cuts): tris += B(u, u + 1.5, z0 + 1.5, z1 - 3); n += 1
             u += 16
-        tris += B(a1 - 1.5, a1, 1.5, H - 3); n += 1
+        tris += B(a1 - 1.5, a1, z0 + 1.5, z1 - 3); n += 1
         for lo, hi, o in cuts:
-            head = (o.sill if o.kind == "window" else 0) + o.height
-            tris += B(lo - 3, lo - 1.5, 1.5, H - 3) + B(hi + 1.5, hi + 3, 1.5, H - 3)          # king studs
-            tris += B(lo - 1.5, lo, 1.5, head) + B(hi, hi + 1.5, 1.5, head)                    # jack studs
-            if o.kind == "window": tris += B(lo, hi, o.sill - 1.5, o.sill)                     # rough sill
+            sill, head = _opening_z(p, o)
+            tris += B(lo - 3, lo - 1.5, z0 + 1.5, z1 - 3) + B(hi + 1.5, hi + 3, z0 + 1.5, z1 - 3)          # king studs
+            tris += B(lo - 1.5, lo, z0 + 1.5, head) + B(hi, hi + 1.5, z0 + 1.5, head)                    # jack studs
+            if o.kind == "window": tris += B(lo, hi, sill - 1.5, sill)                     # rough sill
             hdr += B(lo - 1.5, hi + 1.5, head, head + 11.25)
             n += 4
         m.add("Framing", "wall-framing", f"Wall {pc.id} framing: 2x{6 if pc.t > 5.5 else 4} studs @ 16\" o.c., plates", COL["stud"], tris,
@@ -348,7 +374,8 @@ def _mep(m, p, pieces, ceil, r, C, remodel):
     else:
         for rm in p.rooms:
             xs = [q[0] for q in rm.poly]; ys = [q[1] for q in rm.poly]
-            m.add("HVAC", "register", f"Existing floor register, {rm.name} (verify; relocate if under cabinets)", COL["reg"], box_tris((min(xs) + max(xs)) / 2 - 6, min(ys) + 30, 0.5, (min(xs) + max(xs)) / 2 + 6, min(ys) + 34, 1.2), phase="existing", code=None, schematic=True)
+            z = _floor_z(p, rm.id)
+            m.add("HVAC", "register", f"Existing floor register, {rm.name} (verify; relocate if under cabinets)", COL["reg"], box_tris((min(xs) + max(xs)) / 2 - 6, min(ys) + 30, z + 0.5, (min(xs) + max(xs)) / 2 + 6, min(ys) + 34, z + 1.2), phase="existing", code=None, schematic=True)
         m.issues.append("Existing HVAC isn't in the intake; registers are placeholders and nothing HVAC is in the quote.")
 
 def _house_extra(m, p, pieces, r, C):
@@ -370,7 +397,11 @@ def _house_extra(m, p, pieces, r, C):
         m.add("Concrete", "slab", "4in garage slab (sloped to door)", COL["slab"], box_tris(g["x0"], y0, -4.5, x1, y1, -0.5), code=C("SLABG"))
     else:
         m.add("Concrete", "slab", "4in slab on vapor retarder (house + garage)", COL["slab"], box_tris(x0, y0, -4.5, x1, y1, -0.5), code=C("SLAB") or C("SLABH"))
-    _roof(m, p, info, wall_h, hx0, hy0, C)
+    # One gable. On a stacked house it sits on the highest ceiling so it clears the upper floor.
+    plate = wall_h
+    if any(getattr(rm, "story", "") for rm in p.rooms):
+        plate = max(_floor_z(p, rm.id) + rm.ceiling for rm in p.rooms)
+    _roof(m, p, info, plate, hx0, hy0, C)
     if g:
         _garage_roof(m, g, wall_h, C)
     # flatwork: driveway in front of the overhead door (size from the site intake, EXAMPLE assumption)
